@@ -4,17 +4,23 @@
 
 set -u
 
-# 追加单个第三方插件包：UPDATE_PACKAGE <包名> <owner/repo> <分支> [pkg]
+# 追加单个第三方插件包：UPDATE_PACKAGE <包名> <owner/repo> [分支] [pkg]
+# 分支留空则使用仓库默认分支
 UPDATE_PACKAGE() {
 	local PKG_NAME=$1
 	local PKG_REPO=$2
-	local PKG_BRANCH=$3
+	local PKG_BRANCH=${3:-}
 	local PKG_SPECIAL=${4:-}
 	local REPO_NAME=${PKG_REPO#*/}
 	local REPO_PATH="./package/$REPO_NAME"
 
-	git clone --depth=1 --single-branch --branch "$PKG_BRANCH" \
-		"https://github.com/$PKG_REPO.git" "$REPO_PATH"
+	if [ -n "$PKG_BRANCH" ]; then
+		git clone --depth=1 --single-branch --branch "$PKG_BRANCH" \
+			"https://github.com/$PKG_REPO.git" "$REPO_PATH"
+	else
+		git clone --depth=1 --single-branch \
+			"https://github.com/$PKG_REPO.git" "$REPO_PATH"
+	fi
 
 	if [[ "$PKG_SPECIAL" == "pkg" ]]; then
 		find "$REPO_PATH"/*/ -maxdepth 3 -type d -iname "*$PKG_NAME*" -prune -exec cp -rf {} ./package \;
@@ -32,9 +38,17 @@ UPDATE_FEED() {
 }
 
 # ------------------------------------------------------------
-# 示例（默认全部注释，避免第三方包变更导致构建失败）：
-# UPDATE_PACKAGE "argon" "sbwml/luci-theme-argon" "openwrt-25.12"
-# UPDATE_PACKAGE "openclash" "vernesong/OpenClash" "dev" "pkg"
+# 与 ZWRT-Build packages.extra.conf 对齐：GENERAL.txt 中启用的
+# luci-theme-lusion 源码不在上游树内，需要在此拉取
+# ------------------------------------------------------------
+UPDATE_PACKAGE "luci-theme-lusion" "cheneylaw/luci-theme-lusion"
+
+# 其他外部包（与 ZWRT-Build packages.extra.conf 一致，按需取消注释，
+# 并同步在 Config/GENERAL.txt 中开启对应 CONFIG_PACKAGE_）：
+# UPDATE_PACKAGE "luci-theme-vantage" "anothaDev/luci-theme-vantage"
+# UPDATE_PACKAGE "luci-app-vantage" "anothaDev/luci-theme-vantage"
+# UPDATE_PACKAGE "luci-theme-maofan" "huladabang/luci-theme-maofan"
+# UPDATE_PACKAGE "luci-app-zwrt-update" "cheneylaw/luci-app-zwrt-update"
 # UPDATE_FEED "extra" "https://github.com/<owner>/<repo>.git"
 # ------------------------------------------------------------
 

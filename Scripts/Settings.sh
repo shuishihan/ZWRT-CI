@@ -24,16 +24,8 @@ find ./feeds/luci/modules/luci-mod-status/ -type f -name "10_system.js" 2>/dev/n
 		sed -i "s/(\(luciversion || ''\))/(\1) + (' \/ $WRT_MARK-$WRT_DATE')/g" "$FILE"
 	done
 
-# 默认语言与 LuCI 基础包
-cat >> ./.config <<EOF
-CONFIG_PACKAGE_luci=y
-CONFIG_LUCI_LANG_zh_Hans=y
-EOF
-
-# 若工作区存在自定义主题配置则启用，否则沿用上游默认主题
-if [ -n "$WRT_THEME" ] && [ -n "$(find ./feeds/luci/themes ./package -maxdepth 4 -type d -name "luci-theme-$WRT_THEME" 2>/dev/null | head -n 1)" ]; then
-	echo "CONFIG_PACKAGE_luci-theme-$WRT_THEME=y" >> ./.config
-fi
+# 默认语言（主题由 Config/GENERAL.txt 统一控制，避免覆盖其中的 -luci / 主题开关）
+echo "CONFIG_LUCI_LANG_zh_Hans=y" >> ./.config
 
 # 引入私有扩展配置
 if [ -f "$CI_ROOT/Config/PRIVATE.txt" ]; then

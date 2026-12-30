@@ -39,7 +39,7 @@ jobs:
     uses: ./.github/workflows/WRT-CORE.yml
     with:
       WRT_CONFIG: ${{ inputs.CONFIG }}
-      WRT_THEME: design
+      WRT_THEME: lusion
       WRT_NAME: ZWRT
       WRT_SSID: ZWRT
       WRT_WORD: 12345678

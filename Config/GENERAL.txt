@@ -1,6 +1,9 @@
 # ==========================================
 # 通用配置：两组（ZX279132 / ZX279133）共用
 # 构建时追加在 Config/<平台>.txt 之后，由 make defconfig 自动补齐依赖
+# 插件清单同步自 shuishihan/ZWRT-Build 的 plugins.conf
+#   <包名>   -> CONFIG_PACKAGE_<包名>=y
+#   -<包名>  -> CONFIG_PACKAGE_<包名>=n
 # ==========================================
 
 # ---------- ccache 编译加速（两行必须同时存在，否则 defconfig 会清掉 CCACHE） ----------
@@ -10,55 +13,198 @@ CONFIG_CCACHE=y
 # ---------- 镜像参数 ----------
 CONFIG_TARGET_ROOTFS_INITRAMFS=n
 
-# ---------- ZWRT 内置特色插件（按需开关） ----------
-# NPU 硬件流控（中兴平台 SQM 推荐）
-CONFIG_PACKAGE_luci-app-zte-sqm=y
-# GitHub Releases 固件在线检测与升级
-CONFIG_PACKAGE_luci-app-fwupdate=y
-# ZTE 专用 IPTV（二层桥接 / 组播代理 / MSD 转单播）
-# CONFIG_PACKAGE_luci-app-zte-iptv=y
-# Prism 轻量级透明代理与 NPU TUN 直通控制器
-# CONFIG_PACKAGE_luci-app-prism=y
-# FlowProxy 流量分流界面
-# CONFIG_PACKAGE_luci-app-flowproxy=y
-# eBPF 透明代理 / 组播加速
-# CONFIG_PACKAGE_dae=y
-# CONFIG_PACKAGE_mcfast=y
-# LXC 容器管理 / AeroWRT 主题
-# CONFIG_PACKAGE_luci-app-lxc=y
-# CONFIG_PACKAGE_luci-theme-aerowrt=y
+# ============================================================
+# 插件清单：与 shuishihan/ZWRT-Build 的 plugins.conf 保持一致
+# 已转换为 .config 语法：包名 -> CONFIG_PACKAGE_<包名>=y，
+#                        -包名 -> CONFIG_PACKAGE_<包名>=n
+# 取消注释行首的 "# " 即可启用可选插件。
+# 改完可先跑 WRT-TEST 校验（约 3 分钟）再正式编译。
+# ============================================================
 
-# ---------- 常用官方 feeds 软件包与 kmod ----------
-# 多拨与负载均衡
-# CONFIG_PACKAGE_luci-app-mwan3=y
-# CONFIG_PACKAGE_mwan3=y
-# SMB 共享 / CIFS / NTFS-3G / ZRAM
-# CONFIG_PACKAGE_luci-app-ksmbd=y
-# CONFIG_PACKAGE_luci-app-cifs-mount=y
-# CONFIG_PACKAGE_ntfs-3g=y
-# CONFIG_PACKAGE_zram-swap=y
-# Docker
-# CONFIG_PACKAGE_luci-app-dockerman=y
-# CONFIG_PACKAGE_dockerd=y
-# USB 网卡（RTL8153 / 手机 USB 共享网络 / 4G-5G 拨号）
-# CONFIG_PACKAGE_kmod-usb-net-rtl8152=y
-# CONFIG_PACKAGE_kmod-usb-net-rndis=y
-# CONFIG_PACKAGE_kmod-usb-net-cdc-ncm=y
-# CONFIG_PACKAGE_uqmi=y
-# CONFIG_PACKAGE_umbim=y
-# nftables TProxy 透明代理依赖
-# CONFIG_PACKAGE_kmod-nft-tproxy=y
-# CONFIG_PACKAGE_kmod-nft-socket=y
-# （可选）同时生成 initramfs.itb 救砖/过渡镜像
-# CONFIG_TARGET_ROOTFS_INITRAMFS=y
+# ============================================================
+# 【默认已编进去，不用写，写了也不重复】
+#   LuCI ：luci-base、luci-mod-admin-full、luci-app-firewall、
+#          luci-proto-ipv6、luci-proto-ppp、luci-theme-design
+#   ZTE  ：luci-app-zte-pon、luci-app-zte-sqm、zte-core、zte-pon-tools、
+#          zx-sec-ctl、npu-qos、sqm-npu-policy
+#          （next 分支：zte-core 依赖 zte-client-limits + zte-wan-ports，
+#           zwrt-ppu-selftest 是 zte-core 内的命令，不是包，不要写进清单）
+#   系统 ：firewall4、dnsmasq、uhttpd、dropbear、ppp、odhcp6c、odhcpd-ipv6only、
+#          mtd、ubi-utils、nand-utils、ip-full、ip-bridge、mdio-tools、i2c-tools
+#   内核 ：kmod-zte-npu、kmod-zte-fnoffload、kmod-zte-npu-pon、
+#          kmod-zte-direct-ge、kmod-npu-tun、kmod-usb-storage 等
+# ============================================================
+# ---------- LuCI 基础配套 ----------
+# 上游 luci 元包会强制选中 luci-light -> luci-theme-bootstrap。
+# 关闭元包后显式保留以下两项，功能和原默认 LuCI 保持一致。
+CONFIG_PACKAGE_luci-app-package-manager=y
+CONFIG_PACKAGE_rpcd-mod-rrdns=y
 
-# ---------- 常用系统组件 ----------
-CONFIG_PACKAGE_curl=y
-CONFIG_PACKAGE_htop=y
-CONFIG_PACKAGE_ip-full=y
-CONFIG_PACKAGE_ethtool=y
-CONFIG_PACKAGE_openssh-sftp-server=y
-CONFIG_PACKAGE_openssl-util=y
-CONFIG_PACKAGE_zstd=y
+# ---------- 仓库自带、默认未选中的插件 ----------
+CONFIG_PACKAGE_luci-app-zte-iptv=y  # ZTE 专用 IPTV：二层桥接 + IGMP 组播代理 + RTSP 转 HTTP
+CONFIG_PACKAGE_luci-app-zte-oc=y  # ZX279133 / ZX279132 NPU / CCI / NPPT 频率控制与安全回滚
+CONFIG_PACKAGE_luci-app-prism=y  # 轻量透明代理路由 + NPU TUN 直通控制器
+CONFIG_PACKAGE_luci-app-zmesh=y
+# CONFIG_PACKAGE_luci-app-flowproxy=y  # 流量分流管理界面
+# CONFIG_PACKAGE_luci-app-lxc=y  # LXC 容器 Web 管理
+# CONFIG_PACKAGE_luci-app-fwupdate=y  # GitHub Releases 固件版本检测与在线升级
+# CONFIG_PACKAGE_luci-app-dae=y  # dae 的 Web 界面（选了它一般连着 dae 一起编）
+# CONFIG_PACKAGE_dae=y  # eBPF 高性能透明代理服务核心（本机型依赖链不满足，暂不启用）
+# CONFIG_PACKAGE_mcfast=y  # eBPF 组播入口快速转发
+CONFIG_PACKAGE_zte-iptv-omcproxy=y  # 纯 fw4 的 IGMP/MLD 组播代理后端（配 zte-iptv 用）
+CONFIG_PACKAGE_zte-iptv-msd=y  # 组播/FCC/RTSP 转 HTTP 单播（MSD Hub）
+# ---------- 代理 / 分流（luci feed）----------
+# CONFIG_PACKAGE_luci-app-passwall2=y  # 全协议代理，体积大、依赖多
+# CONFIG_PACKAGE_luci-app-passwall=y  # 同系列老版本
+# CONFIG_PACKAGE_luci-app-openclash=y  # Clash 分支，需额外内核，体积最大
+# CONFIG_PACKAGE_luci-app-homeproxy=y  # 基于 sing-box 的透明代理
+# CONFIG_PACKAGE_luci-app-nikki=y  # Mihomo/sing-box 轻量前端
+# CONFIG_PACKAGE_luci-app-v2raya=y  # V2RayA 前端
+# CONFIG_PACKAGE_luci-app-daed=y  # 带守护进程的 dae，比 dae 更重
+# CONFIG_PACKAGE_luci-app-mosdns=y  # 本地 DNS 分流/缓存
+# CONFIG_PACKAGE_luci-app-smartdns=y  # DNS 加速与分流
+# CONFIG_PACKAGE_luci-app-adguardhome=y  # AdGuard Home 去广告 DNS
+# CONFIG_PACKAGE_luci-app-unblockneteasemusic=y  # 解锁网易云音乐灰色歌曲
+# ---------- 下载 / 存储 / 媒体 ----------
+# CONFIG_PACKAGE_luci-app-aria2=y  # Aria2 下载
+# CONFIG_PACKAGE_luci-app-qbittorrent=y  # qBittorrent
+# CONFIG_PACKAGE_luci-app-transmission=y  # Transmission
+# CONFIG_PACKAGE_luci-app-filebrowser=y  # 文件管理器（Web）
+# CONFIG_PACKAGE_luci-app-openlist=y  # AList/OpenList 网盘挂载
+# CONFIG_PACKAGE_luci-app-syncthing=y  # 多端同步
+# CONFIG_PACKAGE_luci-app-rclone=y  # 云盘挂载
+# CONFIG_PACKAGE_luci-app-minidlna=y  # DLNA 媒体服务器
+CONFIG_PACKAGE_luci-app-samba4=y  # SMB 共享
+# CONFIG_PACKAGE_luci-app-ksmbd=y  # 内核态 SMB，比 samba4 轻
+# CONFIG_PACKAGE_luci-app-nfs=y  # NFS 共享
+# CONFIG_PACKAGE_luci-app-dufs=y  # dufs 文件服务
+# CONFIG_PACKAGE_luci-app-hd-idle=y  # 硬盘休眠
+# ---------- 内网穿透 / 远程访问 ----------
+# CONFIG_PACKAGE_luci-app-frpc=y  # frp 客户端
+# CONFIG_PACKAGE_luci-app-frps=y  # frp 服务端
+# CONFIG_PACKAGE_luci-app-nps=y  # nps 穿透
+CONFIG_PACKAGE_luci-app-lumen=y
+# CONFIG_PACKAGE_lucky=y
+# CONFIG_PACKAGE_luci-app-lucky=y  # Lucky：反代/穿透/DDNS 一体化
+CONFIG_PACKAGE_luci-app-tailscale-community=y  # Tailscale
+# CONFIG_PACKAGE_zerotier=y
+# CONFIG_PACKAGE_luci-app-zerotier=y  # ZeroTier
+# CONFIG_PACKAGE_easytier=y  # EasyTier 核心（官方预编译二进制，来自 packages.extra.conf）
+# CONFIG_PACKAGE_luci-app-easytier=y  # 官方 LuCI 界面（依赖 luci-compat + kmod-tun，来自 packages.extra.conf）
+# CONFIG_PACKAGE_natmap=y  # NAT 全锥型端口映射工具（来自上游 packages feed）
+# CONFIG_PACKAGE_luci-app-natmap=y  # natmap 的 LuCI 界面（依赖 natmap）
+# CONFIG_PACKAGE_luci-app-cloudflared=y  # Cloudflare Tunnel
+# CONFIG_PACKAGE_luci-app-gost=y  # gost 隧道
+# CONFIG_PACKAGE_luci-app-xfrpc=y  # xfrpc 轻量客户端
+# CONFIG_PACKAGE_luci-app-rustdesk-server=y  # RustDesk 中继
+# ---------- 固件在线更新 / 工具 ----------
+# CONFIG_PACKAGE_luci-app-zwrt-update=y  # ZWRT-Build GitHub Releases 固件检测、校验与在线刷入
+# CONFIG_PACKAGE_luci-app-ttyd=y  # Web 终端
+# ---------- 网络增强 / 监控 ----------
+# CONFIG_PACKAGE_luci-app-mwan3=y  # 多线负载与故障切换
+# CONFIG_PACKAGE_luci-app-pbr=y  # 策略路由
+# CONFIG_PACKAGE_luci-app-upnp=y  # UPnP / NAT-PMP
+# CONFIG_PACKAGE_luci-app-turboacc=y  # 各类加速开关，NPU 机型多数已硬件加速覆盖
+# CONFIG_PACKAGE_luci-app-ddns-go=y  # DDNS-Go
+# CONFIG_PACKAGE_luci-app-ddns=y  # 标准 DDNS
+# CONFIG_PACKAGE_luci-app-watchcat=y  # 断网自动重启
+# CONFIG_PACKAGE_luci-app-travelmate=y  # 出差/随身 Wi-Fi 管理
+# CONFIG_PACKAGE_luci-app-wifischedule=y  # 定时开关 Wi-Fi
+# CONFIG_PACKAGE_luci-app-netdata=y  # 系统监控面板
+# CONFIG_PACKAGE_luci-app-vnstat2=y  # 流量统计
+# CONFIG_PACKAGE_luci-app-nlbwmon=y  # 带宽统计
+# CONFIG_PACKAGE_luci-app-statistics=y  # 图形化统计（collectd）
+# ---------- 安全 / 审计 ----------
+# CONFIG_PACKAGE_luci-app-banip=y  # IP 黑名单 / 防爆破
+# CONFIG_PACKAGE_luci-app-adblock-fast=y  # 广告屏蔽
+# CONFIG_PACKAGE_luci-app-acme=y  # Let's Encrypt 证书
+# CONFIG_PACKAGE_luci-app-crowdsec-firewall-bouncer=y  # CrowdSec 联动封禁
+# CONFIG_PACKAGE_luci-app-clamav=y  # 病毒扫描
+# CONFIG_PACKAGE_luci-app-arpbind=y  # ARP 绑定
+# ---------- 容器 / 外设 ----------
+# CONFIG_PACKAGE_luci-app-dockerman=y  # Docker 管理，512M 内存慎选
+# CONFIG_PACKAGE_luci-app-usb-printer=y  # USB 打印服务器
+# CONFIG_PACKAGE_luci-app-mjpg-streamer=y  # 摄像头推流
+CONFIG_PACKAGE_luci-app-p910nd=y  # 网络打印
+CONFIG_PACKAGE_kmod-lp=y
+# CONFIG_PACKAGE_luci-app-ser2net=y  # 串口转网络
+# CONFIG_PACKAGE_luci-app-diskman=y  # 磁盘分区管理
+# CONFIG_PACKAGE_luci-app-filemanager=y  # 文件管理
+# ---------- 主题 ----------
+# 仅保留 Design、Vantage、MaoFan、Carbon、Lusion
+CONFIG_PACKAGE_luci-theme-design=y  # Design 主题（上游默认）
+# CONFIG_PACKAGE_luci-theme-vantage=y  # Vantage 主题（源码来自 packages.extra.conf）
+# CONFIG_PACKAGE_luci-app-vantage=y  # Vantage 实时仪表盘（与主题配套，可单用）
+# CONFIG_PACKAGE_luci-theme-maofan=y  # MaoFan 主题
+# CONFIG_PACKAGE_luci-app-maofan=y  # 家庭网络仪表盘（依赖 maofan-data）
+# CONFIG_PACKAGE_maofan-data=y  # 后台遥测采集（ucode procd 守护进程）
+# CONFIG_PACKAGE_maofan-stun=y  # 纯 C STUN NAT 探测（约 60KB，非依赖）
+# CONFIG_PACKAGE_luci-theme-carbon=y  # Carbon 毛玻璃主题（源码来自 packages.extra.conf；仅编入可选，不设默认）
+CONFIG_PACKAGE_luci-theme-lusion=y  # Lusion 毛玻璃主题（默认主题，源码来自 packages.extra.conf）
+# 显式禁用其他主题
+# 上游 luci/default-settings 链会强制 select luci-theme-bootstrap，
+# 关闭元包才能真正排除 Bootstrap（默认设置脚本已放入 files/etc/uci-defaults）
+CONFIG_PACKAGE_default-settings-chn=n
+CONFIG_PACKAGE_default-settings=n
+CONFIG_PACKAGE_luci=n
+CONFIG_PACKAGE_luci-light=n
+CONFIG_PACKAGE_luci-theme-bootstrap=n
+CONFIG_PACKAGE_luci-theme-aerowrt=n
+CONFIG_PACKAGE_luci-theme-argon=n
+CONFIG_PACKAGE_luci-theme-footstrap=n
+CONFIG_PACKAGE_luci-theme-material=n
+CONFIG_PACKAGE_luci-theme-openwrt=n
+CONFIG_PACKAGE_luci-theme-openwrt-2020=n
+# ---------- 删减示例（去掉默认带的东西）----------
+# CONFIG_PACKAGE_luci-app-zte-sqm=n  # 不要 SQM 界面，底层 sqm-npu-policy 不受影响
+# CONFIG_PACKAGE_kmod-usb-storage=n  # 不接 USB 存储
+# CONFIG_PACKAGE_kmod-usb-storage-uas=n
+# ---------- 仓库里没有的插件 ----------
+# 单包仓库写到 packages.extra.conf（包名 仓库地址 子目录）
+# 整个 feed 写到 feeds.extra.conf（src-git 名字 地址）
+# 这里只写最终要启用的包名
+
+CONFIG_PACKAGE_adb=y
+
+#内核调整
+CONFIG_PACKAGE_kmod-mtd-rw=y
+CONFIG_PACKAGE_dosfstools=y
+CONFIG_PACKAGE_exfat-fsck=y
+CONFIG_PACKAGE_kmod-fs-vfat=y
+CONFIG_PACKAGE_kmod-fs-exfat=y
+CONFIG_PACKAGE_kmod-nls-cp437=y
+CONFIG_PACKAGE_kmod-nls-iso8859-1=y
+CONFIG_PACKAGE_kmod-fs-ext4=y
+CONFIG_PACKAGE_kmod-fs-ntfs3=y
+CONFIG_PACKAGE_e2fsprogs=y
+CONFIG_PACKAGE_ntfs-3g-utils=y
+CONFIG_PACKAGE_kmod-usb3=y
+CONFIG_PACKAGE_kmod-usb-core=y
+CONFIG_PACKAGE_kmod-usb-dwc3=y
+#kmod-usb-ehci 缺少
+CONFIG_PACKAGE_kmod-usb-net=y
+CONFIG_PACKAGE_kmod-usb-net-asix=y
+CONFIG_PACKAGE_kmod-usb-net-asix-ax88179=y
+CONFIG_PACKAGE_kmod-usb-net-cdc-eem=y
+CONFIG_PACKAGE_kmod-usb-net-cdc-ether=y
+CONFIG_PACKAGE_kmod-usb-net-cdc-mbim=y
+CONFIG_PACKAGE_kmod-usb-net-cdc-ncm=y
+CONFIG_PACKAGE_kmod-usb-net-cdc-subset=y
+CONFIG_PACKAGE_kmod-usb-net-huawei-cdc-ncm=y
+CONFIG_PACKAGE_kmod-usb-net-ipheth=y
+CONFIG_PACKAGE_kmod-usb-net-rndis=y
+CONFIG_PACKAGE_kmod-usb-net-rtl8150=y
+CONFIG_PACKAGE_kmod-usb-net-rtl8152=y
+CONFIG_PACKAGE_kmod-usb-net-sierrawireless=y
+CONFIG_PACKAGE_kmod-usb-ohci=y
+CONFIG_PACKAGE_kmod-usb-storage=y
+CONFIG_PACKAGE_kmod-usb-storage-extras=y
+CONFIG_PACKAGE_kmod-usb-storage-uas=y
+CONFIG_PACKAGE_kmod-usb-uhci=y
+CONFIG_PACKAGE_kmod-veth=y
+#组件调整
+CONFIG_PACKAGE_usb-modeswitch=y
+CONFIG_PACKAGE_usbmuxd=y
+CONFIG_PACKAGE_xz-utils=y
 
 # ---------- 私有扩展配置（存在时由 Settings.sh 自动追加） ----------

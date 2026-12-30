@@ -27,6 +27,8 @@ ZWRT-CI/
 │   ├── Packages.sh             # 第三方插件 / Feed 扩展入口
 │   ├── Handles.sh              # 上游修补入口
 │   └── PRIVATE.sh              # 可选：私有扩展脚本
+├── files/etc/uci-defaults/
+│   └── 99-zx279133-theme       # 默认主题切到 Lusion（与 ZWRT-Build 一致）
 ├── .github/
 │   ├── scripts/
 │   │   ├── prepare-build-host.sh    # 复用宿主 Go / LLVM 工具链
@@ -57,7 +59,7 @@ ZWRT-CI/
 
 ## 自定义
 
-1. **改插件**：编辑 `Config/GENERAL.txt`（`CONFIG_PACKAGE_<包名>=y`），或在运行工作流时用 `PACKAGE` 临时追加。
+1. **改插件**：`Config/GENERAL.txt` 的插件清单与 [shuishihan/ZWRT-Build](https://github.com/shuishihan/ZWRT-Build) 的 `plugins.conf` 保持一致（已等价转为 `CONFIG_PACKAGE_<包名>=y/n`）；`luci-theme-lusion` 由 `Scripts/Packages.sh` 拉取外部源码。修改插件直接编辑 `GENERAL.txt`，或在运行工作流时用 `PACKAGE` 临时追加。
 2. **改默认 IP / 主机名 / Wi-Fi**：编辑 `ZTE-ALL.yml` 中的 `WRT_IP` / `WRT_NAME` / `WRT_SSID` / `WRT_WORD` 传参。
 3. **加第三方插件**：在 `Scripts/Packages.sh` 中取消注释 `UPDATE_PACKAGE` / `UPDATE_FEED` 示例。
 4. **私有配置**：添加 `Config/PRIVATE.txt` 或 `Scripts/PRIVATE.sh`（不提交到公开仓库也可在本仓库 Actions 中使用私有分支）。

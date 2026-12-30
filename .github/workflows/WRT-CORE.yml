@@ -214,6 +214,10 @@ jobs:
           fi
 
           "$GITHUB_WORKSPACE/Scripts/Settings.sh"
+          if [ -d "$GITHUB_WORKSPACE/files" ]; then
+            mkdir -p ./files
+            cp -a "$GITHUB_WORKSPACE/files/." ./files/
+          fi
           "$GITHUB_WORKSPACE/.github/scripts/prepare-build-host.sh"
           make defconfig -j$(nproc) && make clean -j$(nproc)
 
