@@ -314,7 +314,7 @@ jobs:
 
             - 源码：`${{ env.WRT_REPO }}` @ `${{ env.WRT_BRANCH }}`（`${{ env.WRT_HASH }}`）
             - 配置：`Config/${{ env.WRT_CONFIG }}.txt` + `Config/GENERAL.txt`
-            - 平台：`${{ env.WRT_TARGET }}/${{ env.WRT_SUBTARGET }}`（全部 Profile）
+            - 平台：`${{ env.WRT_TARGET }}/${{ env.WRT_SUBTARGET }}`（默认机型见 `Config/${{ env.WRT_CONFIG }}.txt`）
             - 内核版本：${{ env.WRT_KVER }}
             - LuCI 插件：${{ env.WRT_LIST }}
             - 登录地址：${{ env.WRT_IP }}

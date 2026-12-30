@@ -11,7 +11,14 @@
 | `ZTE-ZX279132` | `CONFIG_TARGET_zte_zx279132=y` | `target/linux/zte/zx279132` | `bin/targets/zte/zx279132/` |
 | `ZTE-ZX279133` | `CONFIG_TARGET_zte_zx279133=y` | `target/linux/zte/zx279133` | `bin/targets/zte/zx279133/` |
 
-两组使用 `CONFIG_TARGET_MULTI_PROFILE=y` + `CONFIG_TARGET_ALL_PROFILES=y` + `CONFIG_TARGET_PER_DEVICE_ROOTFS=y`，一次构建分别产出对应 subtarget 下**全部机型**的独立固件。两组子目标在 Kconfig 中互斥，因此拆成独立配置、由 matrix 并行调用同一编译核心。
+两组使用 `CONFIG_TARGET_MULTI_PROFILE=y` + `CONFIG_TARGET_PER_DEVICE_ROOTFS=y`，各自默认编译以下机型（在对应 `Config/ZTE-ZX2791xx.txt` 中修改 `CONFIG_TARGET_DEVICE_*`，或改用 `CONFIG_TARGET_ALL_PROFILES=y` 编该 subtarget 全部机型）：
+
+| 配置组 | 默认机型 | Profile ID |
+|---|---|---|
+| `ZTE-ZX279132` | 中兴 G7615A | `zte_g7615a` |
+| `ZTE-ZX279133` | 中兴 G7615AV5、中兴 G7716V6 | `zte_g7615av5`、`zte_g7716v6` |
+
+两组子目标在 Kconfig 中互斥，因此拆成独立配置、由 matrix 并行调用同一编译核心。
 
 ## 目录结构
 

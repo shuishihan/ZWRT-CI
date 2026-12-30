@@ -5,7 +5,8 @@
 CONFIG_TARGET_zte=y
 CONFIG_TARGET_zte_zx279132=y
 
-# 编译本 subtarget 下全部 Target Profile，每台设备独立 rootfs
+# 默认机型：中兴 G7615 (ZX279132 对应 Profile 为 zte_g7615a)
+# 如需编本 subtarget 全部机型，改用 CONFIG_TARGET_ALL_PROFILES=y
 CONFIG_TARGET_MULTI_PROFILE=y
-CONFIG_TARGET_ALL_PROFILES=y
 CONFIG_TARGET_PER_DEVICE_ROOTFS=y
+CONFIG_TARGET_DEVICE_zte_zx279132_DEVICE_zte_g7615a=y
