@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# CI 项目：分 ZX279132 / ZX279133 两组构建 fxfall/ZWRT@nnp
+# CI 项目：按机型逐个独立构建 fxfall/ZWRT@nnp
 
 name: ZTE-ALL
 
@@ -53,10 +53,12 @@ jobs:
     name: ${{ matrix.CONFIG }}
     strategy:
       fail-fast: false
-      # ZTE-ZX279132 -> Config/ZTE-ZX279132.txt (CONFIG_TARGET_zte_zx279132=y)
-      # ZTE-ZX279133 -> Config/ZTE-ZX279133.txt (CONFIG_TARGET_zte_zx279133=y)
+      # 每个机型单独一个 job / runner，避免多机型共享磁盘导致编译失败
+      # ZTE-ZX279132-G7615     -> Config/ZTE-ZX279132-G7615.txt
+      # ZTE-ZX279133-G7615AV5  -> Config/ZTE-ZX279133-G7615AV5.txt
+      # ZTE-ZX279133-G7716V6   -> Config/ZTE-ZX279133-G7716V6.txt
       matrix:
-        CONFIG: [ZTE-ZX279132, ZTE-ZX279133]
+        CONFIG: [ZTE-ZX279132-G7615, ZTE-ZX279133-G7615AV5, ZTE-ZX279133-G7716V6]
     uses: ./.github/workflows/WRT-CORE.yml
     with:
       WRT_CONFIG: ${{ matrix.CONFIG }}

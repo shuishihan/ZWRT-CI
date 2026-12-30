@@ -4,30 +4,29 @@
 
 本仓库不存放上游源码，只存放「编译哪两组平台 / 编哪些插件 / 怎么编」。每次构建实时克隆 `fxfall/ZWRT@nnp`，产物发布到本仓库的 Releases。
 
-## 两组平台
+## 逐机型独立编译任务
 
-| 配置组 | 关键配置项 | 源码子目标 | 产物目录 |
+每个机型一个独立配置组、一个独立 Actions job（各自独占 runner 磁盘空间），避免多机型共享同一次构建导致空间不足：
+
+| 配置组 | 机型 | 关键配置项 | 产物目录 |
 |---|---|---|---|
-| `ZTE-ZX279132` | `CONFIG_TARGET_zte_zx279132=y` | `target/linux/zte/zx279132` | `bin/targets/zte/zx279132/` |
-| `ZTE-ZX279133` | `CONFIG_TARGET_zte_zx279133=y` | `target/linux/zte/zx279133` | `bin/targets/zte/zx279133/` |
+| `ZTE-ZX279132-G7615` | 中兴 G7615 | `CONFIG_TARGET_zte_zx279132_DEVICE_zte_g7615=y` | `bin/targets/zte/zx279132/` |
+| `ZTE-ZX279133-G7615AV5` | 中兴 G7615AV5 | `CONFIG_TARGET_zte_zx279133_DEVICE_zte_g7615av5=y` | `bin/targets/zte/zx279133/` |
+| `ZTE-ZX279133-G7716V6` | 中兴 G7716V6 | `CONFIG_TARGET_zte_zx279133_DEVICE_zte_g7716v6=y` | `bin/targets/zte/zx279133/` |
 
-两组使用 `CONFIG_TARGET_MULTI_PROFILE=y` + `CONFIG_TARGET_PER_DEVICE_ROOTFS=y`，各自默认编译以下机型（在对应 `Config/ZTE-ZX2791xx.txt` 中修改 `CONFIG_TARGET_DEVICE_*`，或改用 `CONFIG_TARGET_ALL_PROFILES=y` 编该 subtarget 全部机型）：
+三个配置组均**不开启** `CONFIG_TARGET_MULTI_PROFILE` 与 `CONFIG_TARGET_PER_DEVICE_ROOTFS`，每次只构建一个机型的 rootfs 与镜像，并分别发布独立 Release。缓存按配置组隔离（`CCACHE_MAXSIZE=2G`），避免同 subtarget 的两个机型互相覆盖或撑爆 10 GB 缓存限额。
 
-| 配置组 | 默认机型 | Profile ID |
-|---|---|---|
-| `ZTE-ZX279132` | 中兴 G7615 | `zte_g7615` |
-| `ZTE-ZX279133` | 中兴 G7615AV5、中兴 G7716V6 | `zte_g7615av5`、`zte_g7716v6` |
-
-两组子目标在 Kconfig 中互斥，因此拆成独立配置、由 matrix 并行调用同一编译核心。
+新增机型只需在 `Config/` 下新增一份单 Profile 配置，并把名字加入 `ZTE-ALL.yml` 的 matrix 与 `WRT-TEST.yml` 的选项列表。
 
 ## 目录结构
 
 ```
 ZWRT-CI/
 ├── Config/
-│   ├── ZTE-ZX279132.txt        # ZX279132 组平台配置
-│   ├── ZTE-ZX279133.txt        # ZX279133 组平台配置
-│   ├── GENERAL.txt             # 两组共用的插件 / ccache / 镜像参数
+│   ├── ZTE-ZX279132-G7615.txt      # 中兴 G7615 单机型配置
+│   ├── ZTE-ZX279133-G7615AV5.txt   # 中兴 G7615AV5 单机型配置
+│   ├── ZTE-ZX279133-G7716V6.txt    # 中兴 G7716V6 单机型配置
+│   ├── GENERAL.txt             # 所有机型共用的插件 / ccache / 镜像参数
 │   └── PRIVATE.txt             # 可选：本机私有追加配置（不提交也可）
 ├── Scripts/
 │   ├── Settings.sh             # 默认 IP、主机名、版本标识、手动插件
@@ -49,9 +48,9 @@ ZWRT-CI/
 
 ## 触发方式
 
-- **自动**：每天北京时间 21:13 由 `Auto-Clean` 完成后触发 `ZTE-ALL`，两组并行构建并分别发布 Release。
+- **自动**：每天北京时间 21:13 由 `Auto-Clean` 完成后触发 `ZTE-ALL`，三个机型任务各自在独立 runner 上并行构建并分别发布 Release。
 - **手动**：Actions → `ZTE-ALL` → `Run workflow`，可指定 `SOURCE`（默认 `fxfall/ZWRT`）、`BRANCH`（默认 `nnp`）、`PACKAGE`（追加 `CONFIG_PACKAGE_xxx=y`）、`TEST`、`ALL_KMODS`、`CCACHE`。
-- **配置校验**：Actions → `WRT-TEST` → 选择 `ZTE-ZX279132` 或 `ZTE-ZX279133`，默认只跑 `make defconfig` 并上传 `.config`，不耗时长编译。
+- **配置校验**：Actions → `WRT-TEST` → 选择任一机型配置，默认只跑 `make defconfig` 并上传 `.config`，不耗时长编译。
 
 ## ccache 加速与缓存
 
@@ -59,7 +58,7 @@ ZWRT-CI/
 
 - `CONFIG_DEVEL=y` 与 `CONFIG_CCACHE=y` 在 `Config/GENERAL.txt` 中同时开启（缺少 `DEVEL` 会被 `make defconfig` 静默清掉）。
 - 设置 `CCACHE_COMPILERCHECK=content`，避免 CI 重建工具链时 gcc 时间戳变化导致缓存全失效。
-- 通过 `actions/cache/restore@v4` + `actions/cache/save@v4` 按 `仓库-分支-平台-源码 commit` 增量保存 `.ccache`、`dl`、`staging_dir/host*`、`staging_dir/tool*`，并用 `cache-rollover` 任务删除同组旧缓存，避免超出 10 GB 限额。
+- 通过 `actions/cache/restore@v4` + `actions/cache/save@v4` 按 `仓库-分支-机型-源码 commit` 增量保存 `.ccache`、`dl`、`staging_dir/host*`、`staging_dir/tool*`，并用 `cache-rollover` 任务删除同机型旧缓存，避免超出 10 GB 限额。
 - 首次编译约 45～90 分钟，命中缓存后通常 15～25 分钟。
 
 ## 自定义

@@ -1,0 +1,8 @@
+# ==========================================
+# ZWRT (fxfall/ZWRT@nnp) - ZX279133 / 中兴 G7615AV5
+# 单 Profile 独立编译任务：不开启 MULTI_PROFILE / PER_DEVICE_ROOTFS，
+# 仅构建一个机型的 rootfs 与镜像，节省 CI 磁盘空间。
+# ==========================================
+CONFIG_TARGET_zte=y
+CONFIG_TARGET_zte_zx279133=y
+CONFIG_TARGET_zte_zx279133_DEVICE_zte_g7615av5=y

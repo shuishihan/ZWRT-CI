@@ -75,7 +75,7 @@ env:
   # ccache 避坑：CI 每次重建工具链导致 gcc 时间戳变化，必须按内容哈希校验
   CCACHE_COMPILERCHECK: content
   CCACHE_SLOPPINESS: file_macro,locale,time_macros
-  CCACHE_MAXSIZE: 4G
+  CCACHE_MAXSIZE: 2G
 
 jobs:
   core:
@@ -132,7 +132,8 @@ jobs:
           WRT_CACHE_SOURCE=${WRT_SOURCE//\//-}
           WRT_CACHE_BRANCH=${WRT_BRANCH//\//-}
           WRT_CACHE_TARGET="$WRT_TARGET-$WRT_SUBTARGET"
-          WRT_CACHE_PREFIX="wrt-$WRT_CACHE_SOURCE-$WRT_CACHE_BRANCH-$WRT_CACHE_TARGET"
+          # 缓存按机型隔离，避免同 subtarget 的不同机型互相覆盖 / 抢占
+          WRT_CACHE_PREFIX="wrt-$WRT_CACHE_SOURCE-$WRT_CACHE_BRANCH-$WRT_CONFIG"
 
           {
             echo "WRT_INFO=${WRT_SOURCE%%/*}"
