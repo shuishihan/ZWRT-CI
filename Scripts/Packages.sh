@@ -38,13 +38,9 @@ UPDATE_FEED() {
 }
 
 # ------------------------------------------------------------
-# 与 ZWRT-Build packages.extra.conf 对齐：GENERAL.txt 中启用的
-# luci-theme-lusion 源码不在上游树内，需要在此拉取
-# ------------------------------------------------------------
-UPDATE_PACKAGE "luci-theme-lusion" "cheneylaw/luci-theme-lusion"
-
-# 其他外部包（与 ZWRT-Build packages.extra.conf 一致，按需取消注释，
-# 并同步在 Config/GENERAL.txt 中开启对应 CONFIG_PACKAGE_）：
+# 主题保持上游默认（Design）；如需第三方主题，按需取消注释下列示例，
+# 并同步在 Config/GENERAL.txt 中开启对应 CONFIG_PACKAGE_：
+# UPDATE_PACKAGE "luci-theme-lusion" "cheneylaw/luci-theme-lusion"
 # UPDATE_PACKAGE "luci-theme-vantage" "anothaDev/luci-theme-vantage"
 # UPDATE_PACKAGE "luci-app-vantage" "anothaDev/luci-theme-vantage"
 # UPDATE_PACKAGE "luci-theme-maofan" "huladabang/luci-theme-maofan"

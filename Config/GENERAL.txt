@@ -131,7 +131,7 @@ CONFIG_PACKAGE_kmod-lp=y
 # CONFIG_PACKAGE_luci-app-diskman=y  # 磁盘分区管理
 # CONFIG_PACKAGE_luci-app-filemanager=y  # 文件管理
 # ---------- 主题 ----------
-# 仅保留 Design、Vantage、MaoFan、Carbon、Lusion
+# 仅保留 Design（默认）、Vantage、MaoFan、Carbon
 CONFIG_PACKAGE_luci-theme-design=y  # Design 主题（上游默认）
 # CONFIG_PACKAGE_luci-theme-vantage=y  # Vantage 主题（源码来自 packages.extra.conf）
 # CONFIG_PACKAGE_luci-app-vantage=y  # Vantage 实时仪表盘（与主题配套，可单用）
@@ -140,7 +140,6 @@ CONFIG_PACKAGE_luci-theme-design=y  # Design 主题（上游默认）
 # CONFIG_PACKAGE_maofan-data=y  # 后台遥测采集（ucode procd 守护进程）
 # CONFIG_PACKAGE_maofan-stun=y  # 纯 C STUN NAT 探测（约 60KB，非依赖）
 # CONFIG_PACKAGE_luci-theme-carbon=y  # Carbon 毛玻璃主题（源码来自 packages.extra.conf；仅编入可选，不设默认）
-CONFIG_PACKAGE_luci-theme-lusion=y  # Lusion 毛玻璃主题（默认主题，源码来自 packages.extra.conf）
 # 显式禁用其他主题
 # 上游 luci/default-settings 链会强制 select luci-theme-bootstrap，
 # 关闭元包才能真正排除 Bootstrap（默认设置脚本已放入 files/etc/uci-defaults）
