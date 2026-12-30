@@ -60,11 +60,11 @@ jobs:
     uses: ./.github/workflows/WRT-CORE.yml
     with:
       WRT_CONFIG: ${{ matrix.CONFIG }}
-      WRT_THEME: lusion
+      WRT_THEME: design
       WRT_NAME: ZWRT
-      WRT_SSID: ZWRT
-      WRT_WORD: 12345678
-      WRT_IP: 192.168.10.1
+      WRT_SSID: Seven Win
+      WRT_WORD: 13456788
+      WRT_IP: 192.168.1.1
       WRT_PW: 无
       WRT_REPO: https://github.com/${{ inputs.SOURCE || 'fxfall/ZWRT' }}.git
       WRT_BRANCH: ${{ inputs.BRANCH || 'nnp' }}
