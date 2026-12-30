@@ -1,8 +1,8 @@
 # ZWRT-CI
 
-为 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **`nnp`** 分支编写的云编译 CI。
+为 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **`master`** 分支编写的云编译 CI。
 
-本仓库不存放上游源码，只存放「编译哪两组平台 / 编哪些插件 / 怎么编」。每次构建实时克隆 `fxfall/ZWRT@nnp`，产物发布到本仓库的 Releases。
+本仓库不存放上游源码，只存放「编译哪些机型 / 编哪些插件 / 怎么编」。每次构建实时克隆 `fxfall/ZWRT@master`，产物发布到本仓库的 Releases。
 
 ## 逐机型独立编译任务
 
@@ -49,7 +49,7 @@ ZWRT-CI/
 ## 触发方式
 
 - **自动**：每天北京时间 21:13 由 `Auto-Clean` 完成后触发 `ZTE-ALL`，三个机型任务各自在独立 runner 上并行构建并分别发布 Release。
-- **手动**：Actions → `ZTE-ALL` → `Run workflow`，可指定 `SOURCE`（默认 `fxfall/ZWRT`）、`BRANCH`（默认 `nnp`）、`PACKAGE`（追加 `CONFIG_PACKAGE_xxx=y`）、`TEST`、`ALL_KMODS`、`CCACHE`。
+- **手动**：Actions → `ZTE-ALL` → `Run workflow`，可指定 `SOURCE`（默认 `fxfall/ZWRT`）、`BRANCH`（默认 `master`）、`PACKAGE`（追加 `CONFIG_PACKAGE_xxx=y`）、`TEST`、`ALL_KMODS`、`CCACHE`。
 - **配置校验**：Actions → `WRT-TEST` → 选择任一机型配置，默认只跑 `make defconfig` 并上传 `.config`，不耗时长编译。
 
 ## ccache 加速与缓存
@@ -70,7 +70,7 @@ ZWRT-CI/
 
 ## 注意事项
 
-- `nnp` 是 ZWRT 的测试分支，日常稳定使用可在 `ZTE-ALL.yml` 的 `BRANCH` 默认值改为 `next`。
+- 上游原 `nnp` 分支已合并至 `master` 并删除，因此本仓库默认分支为 `master`；后续如切换其他分支，可在 `ZTE-ALL.yml` / `WRT-TEST.yml` 的 `BRANCH` 中修改。
 - 上游对 `ZTE ZXSLC SR7420` 不附带 `sr7420-uboot.bin` / `sr7420-header.bin`，未传入对应环境变量时会自动跳过其 `squashfs-sysupgrade.bin`，属正常行为。
 - 固件文件名保持上游原样，以便 Release 中的 `sha256sums` 可直接校验。
 - 固件问题请提交到 [fxfall/ZWRT issues](https://github.com/fxfall/ZWRT/issues)。

@@ -20,7 +20,7 @@ on:
         required: true
         type: string
       BRANCH:
-        default: 'nnp'
+        default: 'master'
         required: true
         type: string
       PACKAGE:

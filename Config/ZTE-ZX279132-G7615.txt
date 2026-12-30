@@ -1,5 +1,5 @@
 # ==========================================
-# ZWRT (fxfall/ZWRT@nnp) - ZX279132 / 中兴 G7615
+# ZWRT (fxfall/ZWRT@master) - ZX279132 / 中兴 G7615
 # 单 Profile 独立编译任务：不开启 MULTI_PROFILE / PER_DEVICE_ROOTFS，
 # 仅构建一个机型的 rootfs 与镜像，节省 CI 磁盘空间。
 # ==========================================

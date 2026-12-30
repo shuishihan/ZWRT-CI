@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# 云编译公用核心（仿 shuishihan/OpenWRT-CI，适配 fxfall/ZWRT@nnp）
+# 云编译公用核心（仿 shuishihan/OpenWRT-CI，适配 fxfall/ZWRT@master）
 
 name: WRT-CORE
 

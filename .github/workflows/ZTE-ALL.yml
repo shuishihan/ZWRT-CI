@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# CI 项目：按机型逐个独立构建 fxfall/ZWRT@nnp
+# CI 项目：按机型逐个独立构建 fxfall/ZWRT@master
 
 name: ZTE-ALL
 
@@ -38,7 +38,7 @@ on:
         type: string
       BRANCH:
         description: '源码分支'
-        default: 'nnp'
+        default: 'master'
         required: true
         type: string
 
@@ -69,7 +69,7 @@ jobs:
       WRT_IP: 192.168.1.1
       WRT_PW: 无
       WRT_REPO: https://github.com/${{ inputs.SOURCE || 'fxfall/ZWRT' }}.git
-      WRT_BRANCH: ${{ inputs.BRANCH || 'nnp' }}
+      WRT_BRANCH: ${{ inputs.BRANCH || 'master' }}
       WRT_SOURCE: ${{ inputs.SOURCE || 'fxfall/ZWRT' }}
       WRT_PACKAGE: ${{ inputs.PACKAGE || '' }}
       WRT_TEST: ${{ inputs.TEST || false }}

@@ -24,7 +24,7 @@ FIX() {
 }
 
 # ------------------------------------------------------------
-# 示例（默认不改动 ZWRT 上游代码，保证 nnp 分支原生行为）：
+# 示例（默认不改动 ZWRT 上游代码，保证 master 分支原生行为）：
 # FIX "gnutls" "$FEEDS_PATH/packages/libs/gnutls/Makefile" \
 #     sed -i '/package.mk/a CONFIGURE_ARGS += --without-tpm2' \
 #     "$FEEDS_PATH/packages/libs/gnutls/Makefile"
