@@ -4,6 +4,11 @@
 
 set -euo pipefail
 
+if [ ! -f .config ]; then
+	echo ".config not found, skip host toolchain preparation"
+	exit 0
+fi
+
 REPORT_DIR="${GITHUB_WORKSPACE:-$PWD}/build-reports"
 mkdir -p "$REPORT_DIR"
 

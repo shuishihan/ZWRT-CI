@@ -192,7 +192,6 @@ jobs:
         run: |
           "$GITHUB_WORKSPACE/Scripts/Packages.sh"
           "$GITHUB_WORKSPACE/Scripts/Handles.sh"
-          "$GITHUB_WORKSPACE/.github/scripts/prepare-build-host.sh"
 
       - name: Custom Settings
         working-directory: ./wrt
@@ -208,6 +207,7 @@ jobs:
           fi
 
           "$GITHUB_WORKSPACE/Scripts/Settings.sh"
+          "$GITHUB_WORKSPACE/.github/scripts/prepare-build-host.sh"
           make defconfig -j$(nproc) && make clean -j$(nproc)
 
       - name: Download Packages
