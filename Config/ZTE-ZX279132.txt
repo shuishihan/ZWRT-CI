@@ -1,0 +1,11 @@
+# ==========================================
+# ZWRT (fxfall/ZWRT@nnp) - ZX279132 平台
+# ==========================================
+# 平台与子目标（与 ZTE-ZX279133 互斥，分两组独立构建）
+CONFIG_TARGET_zte=y
+CONFIG_TARGET_zte_zx279132=y
+
+# 编译本 subtarget 下全部 Target Profile，每台设备独立 rootfs
+CONFIG_TARGET_MULTI_PROFILE=y
+CONFIG_TARGET_ALL_PROFILES=y
+CONFIG_TARGET_PER_DEVICE_ROOTFS=y

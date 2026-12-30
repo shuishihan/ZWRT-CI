@@ -1,0 +1,75 @@
+# SPDX-License-Identifier: MIT
+# CI 项目：分 ZX279132 / ZX279133 两组构建 fxfall/ZWRT@nnp
+
+name: ZTE-ALL
+
+on:
+  # 自动编译：Auto-Clean 运行完成后（每日北京时间 21:13）
+  workflow_run:
+    workflows: ["Auto-Clean"]
+    types:
+      - completed
+  # 手动编译
+  workflow_dispatch:
+    inputs:
+      PACKAGE:
+        description: '手动调整插件包，多个请用\n符号隔开。'
+        required: false
+        type: string
+      TEST:
+        description: '仅输出配置文件，不编译固件。'
+        default: false
+        required: false
+        type: boolean
+      ALL_KMODS:
+        description: '同时编译全部 kmod 模块并打包（自建 kmod 软件源时使用）。'
+        default: false
+        required: false
+        type: boolean
+      CCACHE:
+        description: '启用 ccache + dl + staging_dir 缓存加速。'
+        default: true
+        required: false
+        type: boolean
+      SOURCE:
+        description: '源码仓库（owner/repo）'
+        default: 'fxfall/ZWRT'
+        required: true
+        type: string
+      BRANCH:
+        description: '源码分支'
+        default: 'nnp'
+        required: true
+        type: string
+
+permissions: write-all
+
+concurrency:
+  group: zte-all-build
+  cancel-in-progress: false
+
+jobs:
+  config:
+    name: ${{ matrix.CONFIG }}
+    strategy:
+      fail-fast: false
+      # ZTE-ZX279132 -> Config/ZTE-ZX279132.txt (CONFIG_TARGET_zte_zx279132=y)
+      # ZTE-ZX279133 -> Config/ZTE-ZX279133.txt (CONFIG_TARGET_zte_zx279133=y)
+      matrix:
+        CONFIG: [ZTE-ZX279132, ZTE-ZX279133]
+    uses: ./.github/workflows/WRT-CORE.yml
+    with:
+      WRT_CONFIG: ${{ matrix.CONFIG }}
+      WRT_THEME: design
+      WRT_NAME: ZWRT
+      WRT_SSID: ZWRT
+      WRT_WORD: 12345678
+      WRT_IP: 192.168.10.1
+      WRT_PW: 无
+      WRT_REPO: https://github.com/${{ inputs.SOURCE || 'fxfall/ZWRT' }}.git
+      WRT_BRANCH: ${{ inputs.BRANCH || 'nnp' }}
+      WRT_SOURCE: ${{ inputs.SOURCE || 'fxfall/ZWRT' }}
+      WRT_PACKAGE: ${{ inputs.PACKAGE || '' }}
+      WRT_TEST: ${{ inputs.TEST || false }}
+      WRT_ALL_KMODS: ${{ inputs.ALL_KMODS || false }}
+      WRT_CCACHE: ${{ github.event_name == 'workflow_run' || inputs.CCACHE }}

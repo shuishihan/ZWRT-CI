@@ -1,0 +1,343 @@
+# SPDX-License-Identifier: MIT
+# 云编译公用核心（仿 shuishihan/OpenWRT-CI，适配 fxfall/ZWRT@nnp）
+
+name: WRT-CORE
+
+on:
+  workflow_call:
+    inputs:
+      WRT_CONFIG:
+        required: true
+        type: string
+      WRT_THEME:
+        required: true
+        type: string
+      WRT_NAME:
+        required: true
+        type: string
+      WRT_SSID:
+        required: true
+        type: string
+      WRT_WORD:
+        required: true
+        type: string
+      WRT_IP:
+        required: true
+        type: string
+      WRT_PW:
+        required: true
+        type: string
+      WRT_REPO:
+        required: true
+        type: string
+      WRT_BRANCH:
+        required: true
+        type: string
+      WRT_SOURCE:
+        required: true
+        type: string
+      WRT_PACKAGE:
+        required: false
+        default: ''
+        type: string
+      WRT_TEST:
+        required: false
+        default: false
+        type: boolean
+      WRT_ALL_KMODS:
+        required: false
+        default: false
+        type: boolean
+      WRT_CCACHE:
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+  actions: write
+
+env:
+  WRT_CONFIG: ${{ inputs.WRT_CONFIG }}
+  WRT_THEME: ${{ inputs.WRT_THEME }}
+  WRT_NAME: ${{ inputs.WRT_NAME }}
+  WRT_SSID: ${{ inputs.WRT_SSID }}
+  WRT_WORD: ${{ inputs.WRT_WORD }}
+  WRT_IP: ${{ inputs.WRT_IP }}
+  WRT_PW: ${{ inputs.WRT_PW }}
+  WRT_REPO: ${{ inputs.WRT_REPO }}
+  WRT_BRANCH: ${{ inputs.WRT_BRANCH }}
+  WRT_SOURCE: ${{ inputs.WRT_SOURCE }}
+  WRT_PACKAGE: ${{ inputs.WRT_PACKAGE }}
+  WRT_TEST: ${{ inputs.WRT_TEST }}
+  WRT_ALL_KMODS: ${{ inputs.WRT_ALL_KMODS }}
+  WRT_CCACHE: ${{ inputs.WRT_CCACHE }}
+  # ccache 避坑：CI 每次重建工具链导致 gcc 时间戳变化，必须按内容哈希校验
+  CCACHE_COMPILERCHECK: content
+  CCACHE_SLOPPINESS: file_macro,locale,time_macros
+  CCACHE_MAXSIZE: 4G
+
+jobs:
+  core:
+    name: ${{ inputs.WRT_CONFIG }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    outputs:
+      cache_prefix: ${{ steps.initialize-values.outputs.cache_prefix }}
+      cache_key: ${{ steps.clone-code.outputs.cache_key }}
+    steps:
+      - name: Checkout Projects
+        uses: actions/checkout@v4
+
+      - name: Free Disk Space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/share/boost
+          df -h
+
+      - name: Initialization Environment
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get -yqq update
+          sudo apt-get install -y --no-install-recommends \
+            ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential \
+            bzip2 ccache clang cmake cpio curl device-tree-compiler dos2unix ecj fastjar \
+            file flex gawk gettext gcc-multilib g++-multilib git gnutls-dev gperf haveged \
+            help2man intltool jq lib32gcc-s1 libc6-dev-i386 libbpf-dev libclang-dev \
+            libdw-dev libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev \
+            libmpfr-dev libncurses-dev libpython3-dev libreadline-dev libssl-dev libtool \
+            libyaml-dev lld llvm ninja-build p7zip p7zip-full patch perl pkgconf \
+            python3 python3-cryptography python3-dev python3-packaging python3-pip \
+            python3-ply python3-docutils python3-pyelftools python3-setuptools \
+            qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo time \
+            uglifyjs upx-ucl unzip wget xz-utils xmlto xsltproc xxd zlib1g-dev zstd
+          sudo timedatectl set-timezone "Asia/Shanghai"
+
+      - name: Initialization Values
+        id: initialize-values
+        run: |
+          WRT_TARGET=$(grep -m 1 -oP '^CONFIG_TARGET_\K[^=_]+(?=\=y)' "./Config/$WRT_CONFIG.txt")
+          WRT_SUBTARGET=$(grep -m 1 -oP "^CONFIG_TARGET_${WRT_TARGET}_\K[^=_]+(?=\=y)" "./Config/$WRT_CONFIG.txt")
+          [ -n "$WRT_TARGET" ] && [ -n "$WRT_SUBTARGET" ] || {
+            echo "::error::无法从 Config/$WRT_CONFIG.txt 解析 TARGET / SUBTARGET"
+            exit 1
+          }
+          WRT_CACHE_SOURCE=${WRT_SOURCE//\//-}
+          WRT_CACHE_BRANCH=${WRT_BRANCH//\//-}
+          WRT_CACHE_TARGET="$WRT_TARGET-$WRT_SUBTARGET"
+          WRT_CACHE_PREFIX="wrt-$WRT_CACHE_SOURCE-$WRT_CACHE_BRANCH-$WRT_CACHE_TARGET"
+
+          {
+            echo "WRT_INFO=${WRT_SOURCE%%/*}"
+            echo "WRT_MARK=${GITHUB_REPOSITORY%%/*}"
+            echo "WRT_DATE=$(TZ=UTC-8 date +"%y.%m.%d-%H.%M.%S")"
+            echo "WRT_CACHE_PREFIX=$WRT_CACHE_PREFIX"
+            echo "WRT_CACHE_TARGET=$WRT_CACHE_TARGET"
+            echo "WRT_SUBTARGET=$WRT_SUBTARGET"
+            echo "WRT_TARGET=$WRT_TARGET"
+            echo "WRT_KVER=none"
+            echo "WRT_LIST=none"
+          } >> "$GITHUB_ENV"
+          echo "cache_prefix=$WRT_CACHE_PREFIX" >> "$GITHUB_OUTPUT"
+          echo "TARGET=$WRT_TARGET SUBTARGET=$WRT_SUBTARGET PREFIX=$WRT_CACHE_PREFIX"
+
+      - name: Clone Code
+        id: clone-code
+        run: |
+          git clone --depth=1 --single-branch --branch "$WRT_BRANCH" "$WRT_REPO" ./wrt/
+          cd ./wrt/
+          WRT_HASH=$(git rev-parse HEAD)
+          {
+            echo "WRT_HASH=$WRT_HASH"
+            echo "WRT_CACHE_KEY=$WRT_CACHE_PREFIX-$WRT_HASH"
+          } >> "$GITHUB_ENV"
+          echo "cache_key=$WRT_CACHE_PREFIX-$WRT_HASH" >> "$GITHUB_OUTPUT"
+
+      - name: Check Scripts
+        run: |
+          find ./Config ./Scripts ./.github/scripts -maxdepth 2 -type f \( -iname "*.txt" -o -iname "*.sh" \) \
+            -exec dos2unix {} \; -exec chmod +x {} \;
+
+      - name: Restore Build Cache
+        id: cache-restore
+        if: ${{ !inputs.WRT_TEST && inputs.WRT_CCACHE }}
+        uses: actions/cache/restore@v4
+        with:
+          key: ${{ env.WRT_CACHE_KEY }}
+          restore-keys: |
+            ${{ env.WRT_CACHE_PREFIX }}-
+          path: |
+            ./wrt/.ccache
+            ./wrt/dl
+            ./wrt/staging_dir/host*
+            ./wrt/staging_dir/tool*
+
+      - name: Prepare Restored Build Cache
+        if: ${{ !inputs.WRT_TEST && inputs.WRT_CCACHE && steps.cache-restore.outputs.cache-matched-key != '' }}
+        run: |
+          find "./wrt/staging_dir" -type d -name "stamp" -not -path "*target*" 2>/dev/null |
+            while read -r DIR; do find "$DIR" -type f -exec touch {} +; done
+          mkdir -p ./wrt/tmp
+          echo "1" > ./wrt/tmp/.build
+          echo "Restored build cache: ${{ steps.cache-restore.outputs.cache-matched-key }}"
+
+      - name: Update Feeds
+        working-directory: ./wrt
+        run: |
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Custom Packages
+        working-directory: ./wrt
+        run: |
+          "$GITHUB_WORKSPACE/Scripts/Packages.sh"
+          "$GITHUB_WORKSPACE/Scripts/Handles.sh"
+          "$GITHUB_WORKSPACE/.github/scripts/prepare-build-host.sh"
+
+      - name: Custom Settings
+        working-directory: ./wrt
+        run: |
+          cat "$GITHUB_WORKSPACE/Config/$WRT_CONFIG.txt" \
+              "$GITHUB_WORKSPACE/Config/GENERAL.txt" >> .config
+
+          if [ "${WRT_CCACHE}" != "true" ]; then
+            sed -i '/^CONFIG_CCACHE=y$/d; /^CONFIG_DEVEL=y$/d' .config
+          fi
+          if [ "${WRT_ALL_KMODS}" = "true" ]; then
+            echo "CONFIG_ALL_KMODS=y" >> .config
+          fi
+
+          "$GITHUB_WORKSPACE/Scripts/Settings.sh"
+          make defconfig -j$(nproc) && make clean -j$(nproc)
+
+      - name: Download Packages
+        if: ${{ !inputs.WRT_TEST }}
+        working-directory: ./wrt
+        run: |
+          make download -j$(nproc)
+          find dl -size -1024c -exec rm -f {} \;
+
+      - name: Compile Firmware
+        if: ${{ !inputs.WRT_TEST }}
+        working-directory: ./wrt
+        env:
+          CCACHE_DIR: ${{ github.workspace }}/wrt/.ccache
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/build-reports"
+          if [ "${WRT_CCACHE}" = "true" ]; then
+            ccache -z || true
+          fi
+          make -j$(nproc) BUILD_TIME_LOG="$GITHUB_WORKSPACE/build-reports/parallel.tsv" || \
+            make -j1 V=s BUILD_TIME_LOG="$GITHUB_WORKSPACE/build-reports/serial.tsv"
+          if [ "${WRT_CCACHE}" = "true" ]; then
+            echo "===== ccache stats ====="
+            ccache -s || true
+          fi
+
+      - name: Collect Build Reports
+        if: ${{ !inputs.WRT_TEST && always() }}
+        continue-on-error: true
+        working-directory: ./wrt
+        run: |
+          "$GITHUB_WORKSPACE/.github/scripts/collect-build-reports.sh"
+
+      - name: Upload Build Reports
+        if: ${{ !inputs.WRT_TEST && always() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-reports-${{ env.WRT_CONFIG }}-${{ env.WRT_INFO }}-${{ github.run_attempt }}
+          path: ./build-reports/
+          retention-days: 7
+
+      - name: Save Build Cache
+        if: ${{ !inputs.WRT_TEST && inputs.WRT_CCACHE && success() && steps.cache-restore.outputs.cache-matched-key != steps.clone-code.outputs.cache_key }}
+        uses: actions/cache/save@v4
+        with:
+          key: ${{ steps.clone-code.outputs.cache_key }}
+          path: |
+            ./wrt/.ccache
+            ./wrt/dl
+            ./wrt/staging_dir/host*
+            ./wrt/staging_dir/tool*
+
+      - name: Machine Information
+        working-directory: ./wrt
+        run: |
+          echo "======================="
+          lscpu | grep -E "name|Core|Thread"
+          echo "======================="
+          df -h
+          echo "======================="
+          du -h --max-depth=1
+          echo "======================="
+
+      - name: Package Firmware
+        working-directory: ./wrt
+        run: |
+          mkdir -p ./upload/
+          cp -f ./.config ./upload/Config-"$WRT_CONFIG"-"$WRT_INFO"-"$WRT_BRANCH"-"$WRT_DATE".txt
+
+          if [ "${WRT_TEST}" != "true" ]; then
+            TARGET_DIR="./bin/targets/$WRT_TARGET/$WRT_SUBTARGET"
+            [ -d "$TARGET_DIR" ] || { echo "::error::产物目录不存在: $TARGET_DIR"; exit 1; }
+
+            echo "WRT_KVER=$(find "$TARGET_DIR" -type f -name "*.manifest" -exec grep -oP '^kernel - \K[\d\.]+' {} \; | head -n 1)" >> "$GITHUB_ENV"
+            echo "WRT_LIST=$(find "$TARGET_DIR" -type f -name "*.manifest" -exec grep -oP '^luci-(app|theme)[^ ]*' {} \; | sort -u | tr '\n' ' ')" >> "$GITHUB_ENV"
+
+            # 保留原始文件名，保证 sha256sums 可直接校验
+            find "$TARGET_DIR" -maxdepth 1 -type f ! -iname "*.buildinfo" -exec cp -f {} ./upload/ \;
+            if [ "${WRT_ALL_KMODS}" = "true" ] && [ -d "$TARGET_DIR/packages" ]; then
+              tar -C "$TARGET_DIR" -cf - packages | zstd -T0 -9 -o ./upload/zwrt-kmods-"$WRT_SUBTARGET"-packages.tar.zst
+            fi
+          fi
+          ls -lh ./upload/
+
+      - name: Release Firmware
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.WRT_CONFIG }}-${{ env.WRT_INFO }}-${{ env.WRT_BRANCH }}-${{ env.WRT_DATE }}
+          name: "ZWRT ${{ env.WRT_CONFIG }} (${{ env.WRT_BRANCH }}) - ${{ env.WRT_DATE }}"
+          body: |
+            ${{ inputs.WRT_TEST && '> 仅配置校验模式（TEST），未编译固件。' || '' }}
+
+            - 源码：`${{ env.WRT_REPO }}` @ `${{ env.WRT_BRANCH }}`（`${{ env.WRT_HASH }}`）
+            - 配置：`Config/${{ env.WRT_CONFIG }}.txt` + `Config/GENERAL.txt`
+            - 平台：`${{ env.WRT_TARGET }}/${{ env.WRT_SUBTARGET }}`（全部 Profile）
+            - 内核版本：${{ env.WRT_KVER }}
+            - LuCI 插件：${{ env.WRT_LIST }}
+            - 登录地址：${{ env.WRT_IP }}
+            - 默认密码：${{ env.WRT_PW }}
+            - Wi-Fi：${{ env.WRT_SSID }} / ${{ env.WRT_WORD }}
+            - 固件文件名保持上游原样，可直接用 `sha256sums` 校验
+          files: ./wrt/upload/*
+
+  cache-rollover:
+    name: Roll cache generations
+    needs: core
+    if: ${{ !inputs.WRT_TEST && inputs.WRT_CCACHE && needs.core.result == 'success' }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: wrt-cache-rollover-${{ github.workflow }}-${{ needs.core.outputs.cache_prefix }}
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      WRT_CACHE_PREFIX: ${{ needs.core.outputs.cache_prefix }}
+      WRT_CACHE_KEY: ${{ needs.core.outputs.cache_key }}
+    steps:
+      - name: Roll Build Cache
+        run: |
+          set -euo pipefail
+          CURRENT_KEYS=$(gh cache list --repo "$GH_REPO" --key "$WRT_CACHE_KEY" --ref "$GITHUB_REF" --limit 100 --json key --jq '.[].key')
+          if ! grep -Fxq "$WRT_CACHE_KEY" <<< "$CURRENT_KEYS"; then
+            echo "skip cache rollover: current cache is not available yet"
+            exit 0
+          fi
+          gh cache list --repo "$GH_REPO" --key "$WRT_CACHE_PREFIX-" --ref "$GITHUB_REF" --limit 100 --json id,key --jq '.[] | [.id, .key] | @tsv' |
+            while IFS=$'\t' read -r CACHE_ID CACHE_KEY; do
+              [ -n "$CACHE_ID" ] || continue
+              [ "$CACHE_KEY" = "$WRT_CACHE_KEY" ] && continue
+              gh cache delete "$CACHE_ID" --repo "$GH_REPO" ||
+                echo "warning: failed to delete cache $CACHE_ID ($CACHE_KEY)"
+            done

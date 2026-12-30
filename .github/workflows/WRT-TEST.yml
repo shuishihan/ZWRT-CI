@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: MIT
+# 仅校验配置 / 输出 .config，不编译固件
+
+name: WRT-TEST
+
+on:
+  workflow_dispatch:
+    inputs:
+      CONFIG:
+        description: '选择配置组'
+        default: 'ZTE-ZX279133'
+        required: true
+        type: choice
+        options:
+          - ZTE-ZX279132
+          - ZTE-ZX279133
+      SOURCE:
+        default: 'fxfall/ZWRT'
+        required: true
+        type: string
+      BRANCH:
+        default: 'nnp'
+        required: true
+        type: string
+      PACKAGE:
+        required: false
+        type: string
+      TEST:
+        description: '仅输出配置文件，不编译固件。'
+        default: true
+        required: true
+        type: boolean
+
+permissions: write-all
+
+jobs:
+  config:
+    name: ${{ inputs.CONFIG }}
+    uses: ./.github/workflows/WRT-CORE.yml
+    with:
+      WRT_CONFIG: ${{ inputs.CONFIG }}
+      WRT_THEME: design
+      WRT_NAME: ZWRT
+      WRT_SSID: ZWRT
+      WRT_WORD: 12345678
+      WRT_IP: 192.168.10.1
+      WRT_PW: 无
+      WRT_REPO: https://github.com/${{ inputs.SOURCE }}.git
+      WRT_BRANCH: ${{ inputs.BRANCH }}
+      WRT_SOURCE: ${{ inputs.SOURCE }}
+      WRT_PACKAGE: ${{ inputs.PACKAGE || '' }}
+      WRT_TEST: ${{ inputs.TEST }}
+      WRT_CCACHE: false
