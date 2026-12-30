@@ -1,6 +1,6 @@
 # ZWRT-CI
 
-仿造 [shuishihan/OpenWRT-CI](https://github.com/shuishihan/OpenWRT-CI) 的结构，为 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **`nnp`** 分支编写的云编译 CI。
+为 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **`nnp`** 分支编写的云编译 CI。
 
 本仓库不存放上游源码，只存放「编译哪两组平台 / 编哪些插件 / 怎么编」。每次构建实时克隆 `fxfall/ZWRT@nnp`，产物发布到本仓库的 Releases。
 
