@@ -12,11 +12,29 @@ diff -ruN a/oaf/src/af_client.c b/oaf/src/af_client.c
 diff -ruN a/oaf/src/af_client_fs.c b/oaf/src/af_client_fs.c
 --- a/oaf/src/af_client_fs.c
 +++ b/oaf/src/af_client_fs.c
-@@ -1,3 +1,4 @@
+@@ -1,3 +1,13 @@
 +#include <linux/string.h>
++static inline char *oaf_strncpy(char *dst, const char *src, size_t n)
++{
++	size_t l = strnlen(src, n);
++	memcpy(dst, src, l);
++	if (n > l)
++		memset(dst + l, 0, n - l);
++	return dst;
++}
++
  #include <linux/init.h>
  #include <linux/fs.h>
  #include <linux/netlink.h>
+@@ -205,7 +215,7 @@
+ 		visiting_app = node->visiting.visiting_app;
+ 	}
+ 	if ( af_get_timestamp_sec()  - node->visiting.url_time < 120 ){
+-		strncpy(visiting_url, node->visiting.visiting_url, sizeof(visiting_url));
++		oaf_strncpy(visiting_url, node->visiting.visiting_url, sizeof(visiting_url));
+ 	}
+ 	else{
+ 		strcpy(visiting_url, "none");
 diff -ruN a/oaf/src/af_conntrack.c b/oaf/src/af_conntrack.c
 --- a/oaf/src/af_conntrack.c
 +++ b/oaf/src/af_conntrack.c
@@ -33,6 +51,43 @@ diff -ruN a/oaf/src/af_user_config.c b/oaf/src/af_user_config.c
  #include <linux/init.h>
  #include <linux/module.h>
  #include <linux/types.h>
+diff -ruN a/oaf/src/af_utils.c b/oaf/src/af_utils.c
+--- a/oaf/src/af_utils.c
++++ b/oaf/src/af_utils.c
+@@ -6,6 +6,15 @@
+ #include <linux/string.h>
+ #include <linux/version.h>
+ #include "af_utils.h"
++static inline char *oaf_strncpy(char *dst, const char *src, size_t n)
++{
++	size_t l = strnlen(src, n);
++	memcpy(dst, src, l);
++	if (n > l)
++		memset(dst + l, 0, n - l);
++	return dst;
++}
++
+ #define MAX_DUMP_STR_LEN 256
+ 
+ u_int32_t af_get_timestamp_sec(void)
+@@ -55,7 +64,7 @@
+ 	if ((s != start) || (bk != last))
+ 	{
+ 		len = last - start + 1;
+-		strncpy(s, start, len);
++		oaf_strncpy(s, start, len);
+ 		s[len] = '\0';
+ 	}
+ 	return s;
+@@ -80,7 +89,7 @@
+ 		len = MAX_DUMP_STR_LEN - 1;
+ 	}
+ 	printk("%s: ",name);
+-	strncpy(buf, p, len);
++	oaf_strncpy(buf, p, len);
+ 	printk("[%s]\n", buf);
+ }
+ int isprint_char(unsigned char c)
 diff -ruN a/oaf/src/af_whitelist_config.c b/oaf/src/af_whitelist_config.c
 --- a/oaf/src/af_whitelist_config.c
 +++ b/oaf/src/af_whitelist_config.c
@@ -44,14 +99,190 @@ diff -ruN a/oaf/src/af_whitelist_config.c b/oaf/src/af_whitelist_config.c
 diff -ruN a/oaf/src/app_filter.c b/oaf/src/app_filter.c
 --- a/oaf/src/app_filter.c
 +++ b/oaf/src/app_filter.c
-@@ -2,6 +2,7 @@
+@@ -2,6 +2,16 @@
  	author: derry
  	date:2019/1/10
  */
 +#include <linux/string.h>
++static inline char *oaf_strncpy(char *dst, const char *src, size_t n)
++{
++	size_t l = strnlen(src, n);
++	memcpy(dst, src, l);
++	if (n > l)
++		memset(dst + l, 0, n - l);
++	return dst;
++}
++
  #include <linux/init.h>
  #include <linux/module.h>
  #include <linux/version.h>
+@@ -120,7 +130,7 @@
+ 			if (*p == '|')
+ 			{
+ 				memset(pos, 0x0, sizeof(pos));
+-				strncpy(pos, begin, p - begin);
++				oaf_strncpy(pos, begin, p - begin);
+ 				k_sscanf(pos, "%d:%x", &index, &value);
+ 				begin = p + 1;
+ 				node->pos_info[node->pos_num].pos = index;
+@@ -132,7 +142,7 @@
+ 		}
+ 
+ 		if (begin != dict)
+-			strncpy(pos, begin, p - begin);
++			oaf_strncpy(pos, begin, p - begin);
+ 		else
+ 			strcpy(pos, dict);
+ 
+@@ -222,7 +232,7 @@
+ 		if (*p != '|')
+ 			continue;
+ 		memset(one_port_buf, 0x0, sizeof(one_port_buf));
+-		strncpy(one_port_buf, begin, p - begin);
++		oaf_strncpy(one_port_buf, begin, p - begin);
+ 		if (0 == parse_range_value(one_port_buf, &info->range_list[info->num]))
+ 		{
+ 			info->num++;
+@@ -231,7 +241,7 @@
+ 		begin = p + 1;
+ 	}
+ 	memset(one_port_buf, 0x0, sizeof(one_port_buf));
+-	strncpy(one_port_buf, begin, p - begin);
++	oaf_strncpy(one_port_buf, begin, p - begin);
+ 	if (0 == parse_range_value(one_port_buf, &info->range_list[info->num]))
+ 	{
+ 		info->num++;
+@@ -315,30 +325,30 @@
+ 		{
+ 
+ 		case AF_PROTO_PARAM_INDEX:
+-			strncpy(proto_str, begin, p - begin);
++			oaf_strncpy(proto_str, begin, p - begin);
+ 			break;
+ 		case AF_SRC_PORT_PARAM_INDEX:
+-			strncpy(src_port_str, begin, p - begin);
++			oaf_strncpy(src_port_str, begin, p - begin);
+ 			break;
+ 		case AF_DST_PORT_PARAM_INDEX:
+-			strncpy(dst_port_str, begin, p - begin);
++			oaf_strncpy(dst_port_str, begin, p - begin);
+ 			break;
+ 
+ 		case AF_HOST_URL_PARAM_INDEX:
+-			strncpy(host_url, begin, p - begin);
++			oaf_strncpy(host_url, begin, p - begin);
+ 			break;
+ 
+ 		case AF_REQUEST_URL_PARAM_INDEX:
+-			strncpy(request_url, begin, p - begin);
++			oaf_strncpy(request_url, begin, p - begin);
+ 			break;
+ 		case AF_DICT_PARAM_INDEX:
+-			strncpy(dict, begin, p - begin);
++			oaf_strncpy(dict, begin, p - begin);
+ 			break;
+ 		case AF_STR_PARAM_INDEX:
+-			strncpy(search_str, begin, p - begin);
++			oaf_strncpy(search_str, begin, p - begin);
+ 			break;
+ 		case AF_IGNORE_PARAM_INDEX:
+-			strncpy(tmp_buf, begin, p - begin);
++			oaf_strncpy(tmp_buf, begin, p - begin);
+ 			ignore = k_atoi(tmp_buf);
+ 			break;
+ 		}
+@@ -348,11 +358,11 @@
+ 
+ 	// old version
+ 	if (param_num == AF_DICT_PARAM_INDEX){
+-		strncpy(dict, begin, p - begin);
++		oaf_strncpy(dict, begin, p - begin);
+ 	}
+ 	// new version
+ 	if (param_num == AF_IGNORE_PARAM_INDEX){
+-		strncpy(tmp_buf, begin, p - begin);
++		oaf_strncpy(tmp_buf, begin, p - begin);
+ 		ignore = k_atoi(tmp_buf);
+ 	}
+ 
+@@ -411,7 +421,7 @@
+ 	}
+ 
+ 	if (pos && len)
+-		strncpy(feature_buf, pos, len);
++		oaf_strncpy(feature_buf, pos, len);
+ 	p = feature_buf;
+ 	begin = feature_buf;
+ 
+@@ -517,7 +527,7 @@
+ 				continue;
+ 			}
+ 			memset(line, 0x0, sizeof(line));
+-			strncpy(line, begin, p - begin);
++			oaf_strncpy(line, begin, p - begin);
+ 			af_init_feature(line);
+ 			begin = p + 1;
+ 		}
+@@ -528,7 +538,7 @@
+ 		if (p - begin < MIN_FEATURE_LINE_LEN || p - begin > MAX_FEATURE_LINE_LEN)
+ 			return 0;
+ 		memset(line, 0x0, sizeof(line));
+-		strncpy(line, begin, p - begin);
++		oaf_strncpy(line, begin, p - begin);
+ 		af_init_feature(line);
+ 		begin = p + 1;
+ 	}
+@@ -560,7 +570,7 @@
+ 		printk("warn, feature data len = %d\n", len);
+ 		return;
+ 	}
+-	strncpy(feature, data, len);
++	oaf_strncpy(feature, data, len);
+ 	AF_INFO("add feature %s\n", feature);
+ 	af_init_feature(feature);
+ }
+@@ -937,16 +947,16 @@
+ 	if (flow->https.match == AF_TRUE && flow->https.url_pos)
+ 	{
+ 		if (flow->https.url_len >= MAX_URL_MATCH_LEN)
+-			strncpy(reg_url_buf, flow->https.url_pos, MAX_URL_MATCH_LEN - 1);
++			oaf_strncpy(reg_url_buf, flow->https.url_pos, MAX_URL_MATCH_LEN - 1);
+ 		else
+-			strncpy(reg_url_buf, flow->https.url_pos, flow->https.url_len);
++			oaf_strncpy(reg_url_buf, flow->https.url_pos, flow->https.url_len);
+ 	}
+ 	else if (flow->http.match == AF_TRUE && flow->http.host_pos)
+ 	{
+ 		if (flow->http.host_len >= MAX_URL_MATCH_LEN)
+-			strncpy(reg_url_buf, flow->http.host_pos, MAX_URL_MATCH_LEN - 1);
++			oaf_strncpy(reg_url_buf, flow->http.host_pos, MAX_URL_MATCH_LEN - 1);
+ 		else
+-			strncpy(reg_url_buf, flow->http.host_pos, flow->http.host_len);
++			oaf_strncpy(reg_url_buf, flow->http.host_pos, flow->http.host_len);
+ 	}
+ 	if (strlen(reg_url_buf) > 0 && strlen(node->host_url) > 0 && regexp_match(node->host_url, reg_url_buf))
+ 	{
+@@ -960,9 +970,9 @@
+ 	{
+ 		memset(reg_url_buf, 0x0, sizeof(reg_url_buf));
+ 		if (flow->http.url_len >= MAX_URL_MATCH_LEN)
+-			strncpy(reg_url_buf, flow->http.url_pos, MAX_URL_MATCH_LEN - 1);
++			oaf_strncpy(reg_url_buf, flow->http.url_pos, MAX_URL_MATCH_LEN - 1);
+ 		else
+-			strncpy(reg_url_buf, flow->http.url_pos, flow->http.url_len);
++			oaf_strncpy(reg_url_buf, flow->http.url_pos, flow->http.url_len);
+ 		if (strlen(reg_url_buf) > 0 && strlen(node->request_url) && regexp_match(node->request_url, reg_url_buf))
+ 		{
+ 			AF_DEBUG("match request:%s   reg:%s appid=%d\n",
+@@ -1069,7 +1079,7 @@
+ 				AF_LMT_INFO("match feature, appid=%d, feature = %s\n", node->app_id, node->feature);
+ 				flow->app_id = node->app_id;
+ 				flow->feature = node;
+-				strncpy(flow->app_name, node->app_name, sizeof(flow->app_name) - 1);
++				oaf_strncpy(flow->app_name, node->app_name, sizeof(flow->app_name) - 1);
+ 				feature_list_read_unlock();
+ 				return AF_TRUE;
+ 			}
 diff -ruN a/oaf/src/cJSON.c b/oaf/src/cJSON.c
 --- a/oaf/src/cJSON.c
 +++ b/oaf/src/cJSON.c

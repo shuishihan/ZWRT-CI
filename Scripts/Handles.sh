@@ -24,8 +24,10 @@ FIX() {
 }
 
 # ------------------------------------------------------------
-# 修复 OpenAppFilter 内核模块在 Linux 7.x 下缺少 <linux/string.h> 的编译错误
-# （app_filter.c: implicit declaration of function 'strncpy'）
+# 修复 OpenAppFilter 内核模块在 Linux 7.x 下的编译错误：
+#   1) 多个源文件缺少 <linux/string.h>（implicit declaration）
+#   2) 内核 6.8+ 已移除 strncpy 实现，用等价的 oaf_strncpy
+#      （strnlen + memcpy + memset 填零，语义与 strncpy 完全一致）替代
 # 由 OpenWrt 构建流程在解压源码后自动应用 patches/ 下的补丁
 OAF_PKG_DIR="$FEEDS_PATH/packages/net/open-app-filter"
 if [ -d "$OAF_PKG_DIR" ]; then
