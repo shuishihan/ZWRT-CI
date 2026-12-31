@@ -24,6 +24,19 @@ FIX() {
 }
 
 # ------------------------------------------------------------
+# 修复 OpenAppFilter 内核模块在 Linux 7.x 下缺少 <linux/string.h> 的编译错误
+# （app_filter.c: implicit declaration of function 'strncpy'）
+# 由 OpenWrt 构建流程在解压源码后自动应用 patches/ 下的补丁
+OAF_PKG_DIR="$FEEDS_PATH/packages/net/open-app-filter"
+if [ -d "$OAF_PKG_DIR" ]; then
+	CI_ROOT="${GITHUB_WORKSPACE:-$PWD/..}"
+	mkdir -p "$OAF_PKG_DIR/patches"
+	cp -f "$CI_ROOT/Scripts/patches/open-app-filter-001-linux-string.patch" \
+		"$OAF_PKG_DIR/patches/001-linux-string.patch"
+	echo "OpenAppFilter Linux 7.x string.h patch installed!"
+fi
+
+# ------------------------------------------------------------
 # 示例（默认不改动 ZWRT 上游代码，保证 master 分支原生行为）：
 # FIX "gnutls" "$FEEDS_PATH/packages/libs/gnutls/Makefile" \
 #     sed -i '/package.mk/a CONFIGURE_ARGS += --without-tpm2' \

@@ -1,0 +1,65 @@
+diff -ruN a/oaf/src/af_client.c b/oaf/src/af_client.c
+--- a/oaf/src/af_client.c
++++ b/oaf/src/af_client.c
+@@ -2,6 +2,7 @@
+ 	Author:Derry
+ 	Date: 2019/11/12
+ */
++#include <linux/string.h>
+ #include <linux/init.h>
+ #include <linux/module.h>
+ #include <linux/version.h>
+diff -ruN a/oaf/src/af_client_fs.c b/oaf/src/af_client_fs.c
+--- a/oaf/src/af_client_fs.c
++++ b/oaf/src/af_client_fs.c
+@@ -1,3 +1,4 @@
++#include <linux/string.h>
+ #include <linux/init.h>
+ #include <linux/fs.h>
+ #include <linux/netlink.h>
+diff -ruN a/oaf/src/af_conntrack.c b/oaf/src/af_conntrack.c
+--- a/oaf/src/af_conntrack.c
++++ b/oaf/src/af_conntrack.c
+@@ -1,3 +1,4 @@
++#include <linux/string.h>
+ #include <linux/init.h>
+ #include <linux/module.h>
+ #include <linux/version.h>
+diff -ruN a/oaf/src/af_user_config.c b/oaf/src/af_user_config.c
+--- a/oaf/src/af_user_config.c
++++ b/oaf/src/af_user_config.c
+@@ -1,3 +1,4 @@
++#include <linux/string.h>
+ #include <linux/init.h>
+ #include <linux/module.h>
+ #include <linux/types.h>
+diff -ruN a/oaf/src/af_whitelist_config.c b/oaf/src/af_whitelist_config.c
+--- a/oaf/src/af_whitelist_config.c
++++ b/oaf/src/af_whitelist_config.c
+@@ -1,3 +1,4 @@
++#include <linux/string.h>
+ #include <linux/init.h>
+ #include <linux/module.h>
+ #include <linux/types.h>
+diff -ruN a/oaf/src/app_filter.c b/oaf/src/app_filter.c
+--- a/oaf/src/app_filter.c
++++ b/oaf/src/app_filter.c
+@@ -2,6 +2,7 @@
+ 	author: derry
+ 	date:2019/1/10
+ */
++#include <linux/string.h>
+ #include <linux/init.h>
+ #include <linux/module.h>
+ #include <linux/version.h>
+diff -ruN a/oaf/src/cJSON.c b/oaf/src/cJSON.c
+--- a/oaf/src/cJSON.c
++++ b/oaf/src/cJSON.c
+@@ -33,6 +33,7 @@
+ 
+ #include "cJSON.h"
+ 
++#include <linux/string.h>
+ #include <linux/module.h>
+ #include <linux/slab.h>
+ 

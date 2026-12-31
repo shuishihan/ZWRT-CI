@@ -31,7 +31,9 @@ ZWRT-CI/
 ├── Scripts/
 │   ├── Settings.sh             # 默认 IP、主机名、版本标识、手动插件
 │   ├── Packages.sh             # 第三方插件 / Feed 扩展入口
-│   ├── Handles.sh              # 上游修补入口
+│   ├── Handles.sh              # 上游修补入口（安装 patches/ 到对应包）
+│   ├── patches/
+│   │   └── open-app-filter-001-linux-string.patch  # 修复 OpenAppFilter 在 Linux 7.x 编译
 │   └── PRIVATE.sh              # 可选：私有扩展脚本
 ├── .github/
 │   ├── scripts/
@@ -39,7 +41,7 @@ ZWRT-CI/
 │   │   └── collect-build-reports.sh # 收集 commit / .config / ccache 统计
 │   └── workflows/
 │       ├── WRT-CORE.yml        # 公用编译核心（workflow_call）
-│       ├── ZTE-ALL.yml         # 主 CI：两组 matrix，自动 + 手动触发
+│       ├── ZTE-ALL.yml         # 主 CI：三机型 matrix，自动 + 手动触发
 │       ├── WRT-TEST.yml        # 仅校验 / 输出 .config，不编译
 │       ├── Auto-Clean.yml      # 每日清理旧 Release / Workflow 记录后触发 ZTE-ALL
 │       └── Cache-Clean.yml     # 每周清理构建缓存
@@ -71,6 +73,7 @@ ZWRT-CI/
 ## 注意事项
 
 - 上游原 `nnp` 分支已合并至 `master` 并删除，因此本仓库默认分支为 `master`；后续如切换其他分支，可在 `ZTE-ALL.yml` / `WRT-TEST.yml` 的 `BRANCH` 中修改。
+- `Scripts/Handles.sh` 会为 `luci-app-appfilter` 安装 `Scripts/patches/open-app-filter-001-linux-string.patch`，补齐 OpenAppFilter 内核源码缺失的 `<linux/string.h>`，修复 Linux 7.x 下的 `strncpy` 隐式声明编译错误；如上游包后续修复，可移除该补丁。
 - 上游对 `ZTE ZXSLC SR7420` 不附带 `sr7420-uboot.bin` / `sr7420-header.bin`，未传入对应环境变量时会自动跳过其 `squashfs-sysupgrade.bin`，属正常行为。
 - 固件文件名保持上游原样，以便 Release 中的 `sha256sums` 可直接校验。
 - 固件问题请提交到 [fxfall/ZWRT issues](https://github.com/fxfall/ZWRT/issues)。
