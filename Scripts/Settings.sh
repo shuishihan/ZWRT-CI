@@ -38,4 +38,46 @@ if [ -n "$WRT_PACKAGE" ]; then
 	printf '%b\n' "$WRT_PACKAGE" >> ./.config
 fi
 
+# ---------- Wi-Fi 默认 SSID / 密码 ----------
+# ZWRT（上游 fxfall/ZWRT）已改用 ucode 脚本 package/network/config/wifi-scripts/
+# files/lib/wifi/mac80211.uc 生成默认无线配置（旧版 bash mac80211.sh 不存在，
+# sed 改它的老办法无效）。boot 顺序是 /sbin/wifi config -> uci_apply_defaults，
+# 因此在编译期生成一个 uci-defaults 脚本，首次开机时会覆盖默认值。
+# 生成内容：files/etc/uci-defaults/99-custom-wifi（仅当 SSID 仍为出厂 ZWRT-* 时改写）
+WRT_SSID="${WRT_SSID:-}"
+WRT_WORD="${WRT_WORD:-}"
+if [ -n "$WRT_SSID" ]; then
+	# 单引号安全转义（' -> '\''）
+	esc() { printf '%s' "$1" | sed "s/'/'\\\\''/g"; }
+	mkdir -p ./files/etc/uci-defaults
+	cat > ./files/etc/uci-defaults/99-custom-wifi <<EOF
+#!/bin/sh
+# CI 生成的默认 Wi-Fi 设置：SSID=$(esc "$WRT_SSID")
+SSID='$(esc "$WRT_SSID")'
+KEY='$(esc "$WRT_WORD")'
+
+[ -s /etc/config/wireless ] || exit 0
+
+# 仅当仍是出厂默认 SSID（ZWRT-*）时才改写，避免覆盖用户自己改过的配置
+DEFAULT_SSID=\$(uci -q get wireless.@wifi-iface[0].ssid 2>/dev/null || true)
+case "\$DEFAULT_SSID" in
+	ZWRT-*) ;;
+	*) exit 0 ;;
+esac
+
+for sec in \$(uci show wireless 2>/dev/null | sed -n 's/^wireless\.\([^.=]*\)=wifi-iface$/\1/p'); do
+	uci set wireless."\$sec".ssid="\$SSID"
+	if [ -n "\$KEY" ]; then
+		uci set wireless."\$sec".encryption='psk2'
+		uci set wireless."\$sec".key="\$KEY"
+	fi
+done
+uci commit wireless
+EOF
+	chmod +x ./files/etc/uci-defaults/99-custom-wifi
+	echo "Wi-Fi defaults applied: SSID=$WRT_SSID KEY=$([ -n "$WRT_WORD" ] && echo '***' || echo '(open)')"
+else
+	echo "WRT_SSID not set, keep upstream default SSID (ZWRT-2G/ZWRT-5G, open)"
+fi
+
 echo "Settings applied: IP=$WRT_IP HOSTNAME=$WRT_NAME THEME=$WRT_THEME"

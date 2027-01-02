@@ -66,7 +66,7 @@ ZWRT-CI/
 ## 自定义
 
 1. **改插件**：`Config/GENERAL.txt` 的插件清单与 [shuishihan/ZWRT-Build](https://github.com/shuishihan/ZWRT-Build) 的 `plugins.conf` 保持一致（已等价转为 `CONFIG_PACKAGE_<包名>=y/n`），主题沿用上游默认 Design（不使用 Lusion）。修改插件直接编辑 `GENERAL.txt`，或在运行工作流时用 `PACKAGE` 临时追加。
-2. **改默认 IP / 主机名 / Wi-Fi**：编辑 `ZTE-ALL.yml` 中的 `WRT_IP` / `WRT_NAME` / `WRT_SSID` / `WRT_WORD` 传参。
+2. **改默认 IP / 主机名 / Wi-Fi**：编辑 `ZTE-ALL.yml` 中的 `WRT_IP` / `WRT_NAME` / `WRT_SSID` / `WRT_WORD` 传参。Wi-Fi 设置由编译期生成的 `files/etc/uci-defaults/99-custom-wifi` 应用（上游已改用 ucode `mac80211.uc` 生成无线默认值），仅在固件仍为出厂 `ZWRT-*` SSID 时生效，不会覆盖用户改过的配置。
 3. **加第三方插件**：在 `Scripts/Packages.sh` 中取消注释 `UPDATE_PACKAGE` / `UPDATE_FEED` 示例。
 4. **私有配置**：添加 `Config/PRIVATE.txt` 或 `Scripts/PRIVATE.sh`（不提交到公开仓库也可在本仓库 Actions 中使用私有分支）。
 
