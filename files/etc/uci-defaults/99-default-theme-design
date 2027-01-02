@@ -1,0 +1,6 @@
+#!/bin/sh
+# 锁定 LuCI 默认主题为 Design（上游默认）。
+# luci 元包恢复后，luci-theme-bootstrap 因硬依赖一并编入，
+# 此脚本确保 luci.main.mediaurlbase 始终指向 Design，不受依赖链影响。
+uci -q set luci.main.mediaurlbase='/luci-static/design'
+uci -q commit luci

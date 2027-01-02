@@ -45,8 +45,9 @@ CONFIG_PACKAGE_zte-wlan-caldata=y
 #          kmod-zte-direct-ge、kmod-npu-tun、kmod-usb-storage 等
 # ============================================================
 # ---------- LuCI 基础配套 ----------
-# 上游 luci 元包会强制选中 luci-light -> luci-theme-bootstrap。
-# 关闭元包后显式保留以下两项，功能和原默认 LuCI 保持一致。
+# LuCI 元包（CONFIG_PACKAGE_luci）已在文件末尾恢复启用，
+# 会自动拉齐 uhttpd / luci-mod-admin-full / luci-app-firewall / luci-proto-*。
+# 这里补两项元包之外的组件：
 CONFIG_PACKAGE_luci-app-package-manager=y
 CONFIG_PACKAGE_rpcd-mod-rrdns=y
 
@@ -151,13 +152,16 @@ CONFIG_PACKAGE_luci-theme-design=y  # Design 主题（上游默认）
 # CONFIG_PACKAGE_maofan-stun=y  # 纯 C STUN NAT 探测（约 60KB，非依赖）
 # CONFIG_PACKAGE_luci-theme-carbon=y  # Carbon 毛玻璃主题（源码来自 packages.extra.conf；仅编入可选，不设默认）
 # 显式禁用其他主题
-# 上游 luci/default-settings 链会强制 select luci-theme-bootstrap，
-# 关闭元包才能真正排除 Bootstrap（默认设置脚本已放入 files/etc/uci-defaults）
+# LuCI 元包依赖链（上游 fxfall/luci）：
+#   luci -> luci-light -> uhttpd + luci-mod-admin-full + luci-theme-bootstrap
+#          + luci-app-firewall + luci-proto-ppp/ipv6 + uhttpd-mod-ubus/ucode
+# 2027-01-02 修复：此前 CONFIG_PACKAGE_luci=n 把元包关掉，uhttpd 与
+# luci-mod-admin-full 均未编入，导致固件能 SSH 但 192.168.1.1 网页后台打不开。
+# 现恢复元包；luci-theme-bootstrap 是硬依赖无法排除，仅作为附加主题编入，
+# 默认主题仍为 Design（由 workflow 的 WRT_THEME=design uci-defaults 设定）。
 CONFIG_PACKAGE_default-settings-chn=n
 CONFIG_PACKAGE_default-settings=n
-CONFIG_PACKAGE_luci=n
-CONFIG_PACKAGE_luci-light=n
-CONFIG_PACKAGE_luci-theme-bootstrap=n
+CONFIG_PACKAGE_luci=y
 CONFIG_PACKAGE_luci-theme-aerowrt=n
 CONFIG_PACKAGE_luci-theme-argon=n
 CONFIG_PACKAGE_luci-theme-footstrap=n
