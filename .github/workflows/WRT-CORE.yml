@@ -303,26 +303,99 @@ jobs:
               tar -C "$TARGET_DIR" -cf - packages | zstd -T0 -9 -o ./upload/zwrt-kmods-"$WRT_SUBTARGET"-packages.tar.zst
             fi
           fi
+
+          # 每机型的发布说明：随 artifact 上传，由 release job 按平台汇总成一份发布页
+          {
+            echo "- 源码：\`$WRT_REPO\` @ \`$WRT_BRANCH\`（\`$WRT_HASH\`）"
+            echo "- 配置：\`Config/$WRT_CONFIG.txt\` + \`Config/GENERAL.txt\`"
+            echo "- 平台：\`$WRT_TARGET/$WRT_SUBTARGET\`"
+            echo "- 内核版本：${WRT_KVER:-未知}"
+            echo "- LuCI 插件：${WRT_LIST:-无}"
+            echo "- 登录地址：$WRT_IP"
+            echo "- 默认密码：$WRT_PW"
+            echo "- Wi-Fi：$WRT_SSID / $WRT_WORD"
+          } > "./upload/Release-Notes-$WRT_CONFIG.md"
           ls -lh ./upload/
 
-      - name: Release Firmware
-        uses: softprops/action-gh-release@v2
+      # 固件不再逐机型发 Release：先上传 artifact，由下方 release job 按平台汇总发布
+      - name: Upload Firmware Artifact
+        if: ${{ success() }}
+        uses: actions/upload-artifact@v4
         with:
-          tag_name: ${{ env.WRT_CONFIG }}-${{ env.WRT_INFO }}-${{ env.WRT_BRANCH }}-${{ env.WRT_DATE }}
-          name: "ZWRT ${{ env.WRT_CONFIG }} (${{ env.WRT_BRANCH }}) - ${{ env.WRT_DATE }}"
-          body: |
-            ${{ inputs.WRT_TEST && '> 仅配置校验模式（TEST），未编译固件。' || '' }}
+          name: fw-${{ env.WRT_CONFIG }}-${{ github.run_id }}
+          path: ./wrt/upload/*
+          if-no-files-found: error
+          retention-days: 7
 
-            - 源码：`${{ env.WRT_REPO }}` @ `${{ env.WRT_BRANCH }}`（`${{ env.WRT_HASH }}`）
-            - 配置：`Config/${{ env.WRT_CONFIG }}.txt` + `Config/GENERAL.txt`
-            - 平台：`${{ env.WRT_TARGET }}/${{ env.WRT_SUBTARGET }}`（默认机型见 `Config/${{ env.WRT_CONFIG }}.txt`）
-            - 内核版本：${{ env.WRT_KVER }}
-            - LuCI 插件：${{ env.WRT_LIST }}
-            - 登录地址：${{ env.WRT_IP }}
-            - 默认密码：${{ env.WRT_PW }}
-            - Wi-Fi：${{ env.WRT_SSID }} / ${{ env.WRT_WORD }}
-            - 固件文件名保持上游原样，可直接用 `sha256sums` 校验
-          files: ./wrt/upload/*
+  # 汇总本次运行所有机型的产物，按平台（zx279132 / zx279133）各发一个 Release：
+  # 同平台多机型的固件收进同一发布页，按文件名区分机型，方便查找下载
+  release:
+    name: 按平台发布（${{ inputs.WRT_BRANCH || 'master' }}）
+    needs: core
+    if: ${{ success() && inputs.WRT_TEST != true }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: 下载全部机型产物
+        uses: actions/download-artifact@v4
+        with:
+          pattern: fw-*-${{ github.run_id }}
+          path: ./artifacts
+
+      - name: 按平台分组并发布
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+
+          # 平台 -> 暂存目录；机型 Release-Notes 按配置名排序，保证发布页顺序稳定
+          for art_dir in ./artifacts/*/; do
+            art=$(basename "$art_dir")
+            cfg=${art#fw-}; cfg=${cfg%-*}          # fw-ZTE-ZX279133-G7615AV5-<runid> -> ZTE-ZX279133-G7615AV5
+            plat=$(printf '%s' "$cfg" | sed -E 's/^ZTE-Z[Xx]([0-9]+)-.*/zx\1/I')   # -> zx279133
+            dev=$(printf '%s' "$cfg" | awk -F- '{print tolower($NF)}')             # -> g7615av5
+            [ -n "$plat" ] || { echo "::error::无法从 $cfg 解析平台"; exit 1; }
+
+            out="./stage/$plat"; mkdir -p "$out"
+            for f in "$art_dir"*; do
+              b=$(basename "$f")
+              case "$b" in
+                # 同平台多机型会重名的通用文件：加机型后缀 / 只保留一份
+                profiles.json)      cp -f "$f" "$out/profiles-$dev.json" ;;
+                sha256sums)         cp -f "$f" "$out/sha256sums-$dev.txt" ;;
+                zwrt-*-rootfs.cpio.gz) [ -e "$out/$b" ] || cp -f "$f" "$out/$b" ;;
+                *)                  cp -f "$f" "$out/$b" ;;
+              esac
+            done
+            echo "### $cfg" >> "./stage/$plat-notes.md.tmp"
+            cat "$art_dir/Release-Notes-$cfg.md" >> "./stage/$plat-notes.md.tmp"
+            echo >> "./stage/$plat-notes.md.tmp"
+          done
+
+          DATE=$(TZ=UTC-8 date +"%y.%m.%d-%H.%M")
+          for plat_dir in ./stage/zx*/; do
+            plat=$(basename "$plat_dir")
+            notes="./stage/$plat-notes.md.tmp"
+            body="./stage/$plat-body.md"
+            {
+              echo "## ZWRT ${plat^^} 平台固件 · ${WRT_BRANCH:-master} · ${DATE}"
+              echo
+              echo "本发布页包含该平台全部机型的固件；文件名保持上游原样，机型与配置见各小节。"
+              echo
+              cat "$notes"
+              echo "刷机有风险，务必确认机型匹配并保留原厂固件备份。"
+            } > "$body"
+
+            tag="ZTE-${plat^^}-${WRT_INFO:-fxfall}-${WRT_BRANCH:-master}-${DATE}"
+            echo "[i] 发布 $tag"
+            gh release create "$tag" \
+              --title "ZWRT ${plat^^}（${WRT_BRANCH:-master}）· ${DATE}" \
+              --notes-file "$body" \
+              "$plat_dir"*
+          done
+          echo "[OK] 按平台发布完成"
 
   cache-rollover:
     name: Roll cache generations

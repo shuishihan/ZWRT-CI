@@ -14,7 +14,7 @@
 | `ZTE-ZX279133-G7615AV5` | 中兴 G7615AV5 | `CONFIG_TARGET_zte_zx279133_DEVICE_zte_g7615av5=y` | `bin/targets/zte/zx279133/` |
 | `ZTE-ZX279133-G7716V6` | 中兴 G7716V6 | `CONFIG_TARGET_zte_zx279133_DEVICE_zte_g7716v6=y` | `bin/targets/zte/zx279133/` |
 
-三个配置组均**不开启** `CONFIG_TARGET_MULTI_PROFILE` 与 `CONFIG_TARGET_PER_DEVICE_ROOTFS`，每次只构建一个机型的 rootfs 与镜像，并分别发布独立 Release。缓存按配置组隔离（`CCACHE_MAXSIZE=2G`），避免同 subtarget 的两个机型互相覆盖或撑爆 10 GB 缓存限额。
+三个配置组均**不开启** `CONFIG_TARGET_MULTI_PROFILE` 与 `CONFIG_TARGET_PER_DEVICE_ROOTFS`，每次只构建一个机型的 rootfs 与镜像；发布时按平台（subtarget）汇总，同平台多机型收进同一 Release。缓存按配置组隔离（`CCACHE_MAXSIZE=2G`），避免同 subtarget 的两个机型互相覆盖或撑爆 10 GB 缓存限额。
 
 新增机型只需在 `Config/` 下新增一份单 Profile 配置，并把名字加入 `ZTE-ALL.yml` 的 matrix 与 `WRT-TEST.yml` 的选项列表。
 
@@ -50,7 +50,7 @@ ZWRT-CI/
 
 ## 触发方式
 
-- **自动**：每天北京时间 21:13 由 `Auto-Clean` 完成后触发 `ZTE-ALL`，三个机型任务各自在独立 runner 上并行构建并分别发布 Release。
+- **自动**：每天北京时间 21:13 由 `Auto-Clean` 完成后触发 `ZTE-ALL`，三个机型任务各自在独立 runner 上并行构建，产物**按平台汇总发布**：每个平台（`zx279132` / `zx279133`）一个 Release，包含该平台所有机型的固件与发布说明。
 - **手动**：Actions → `ZTE-ALL` → `Run workflow`，可指定 `SOURCE`（默认 `fxfall/ZWRT`）、`BRANCH`（默认 `master`）、`PACKAGE`（追加 `CONFIG_PACKAGE_xxx=y`）、`TEST`、`ALL_KMODS`、`CCACHE`。
 - **配置校验**：Actions → `WRT-TEST` → 选择任一机型配置，默认只跑 `make defconfig` 并上传 `.config`，不耗时长编译。
 
