@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: MIT
-# 自动清理：每日北京时间 21:13，完成后触发 ZTE-ALL
+# 自动清理：每日北京时间 04:07，完成后触发 ZTE-ALL
 
 name: Auto-Clean
 
 on:
   schedule:
-    - cron: 13 13 * * *
+    - cron: 7 20 * * *
   workflow_dispatch:
 
 permissions: write-all
